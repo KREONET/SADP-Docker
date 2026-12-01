@@ -90,10 +90,8 @@
                                             </p>
                                             @if (data_get($configurationDiff, 'requires_build') && $buildReasons->isNotEmpty())
                                                 <p class="mt-0.5 text-[11px] text-neutral-600 dark:text-fg-dim">
-                                                    A rebuild is necessary because the changes marked
-                                                    <span class="font-semibold">Rebuild</span> change the image:
-                                                    {{ $buildReasons->take(3)->implode(', ') }}{{ $buildReasons->count() > 3 ? ' and ' . ($buildReasons->count() - 3) . ' more' : '' }}.
-                                                    Changes marked <span class="font-semibold">Restart</span> need only a new container.
+                                                    {!! __('A rebuild is necessary because the changes marked :rebuild change the image: :reasons.', ['rebuild' => '<span class="font-semibold">'.e(__('Rebuild')).'</span>', 'reasons' => e($buildReasons->take(3)->implode(', ').($buildReasons->count() > 3 ? ' '.__('and :count more', ['count' => $buildReasons->count() - 3]) : ''))]) !!}
+                                                    {!! __('Changes marked :restart need only a new container.', ['restart' => '<span class="font-semibold">'.e(__('Restart')).'</span>']) !!}
                                                 </p>
                                             @endif
                                         </div>

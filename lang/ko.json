@@ -7219,5 +7219,9 @@
     "The Public IPv6 must be a valid IPv6 address.": "공인 IPv6는 올바른 IPv6 주소여야 합니다.",
     "Skipped": "건너뜀",
     "resource.delete_backups": "이 리소스의 모든 데이터베이스 및 스토리지 백업을 서버와 S3에서 영구 삭제합니다.",
-    "resource.keep_backups": "이 리소스의 데이터베이스 및 스토리지 백업은 서버와 S3에 남습니다. Coolify가 더 이상 관리하지 않으므로 직접 삭제해야 합니다."
+    "resource.keep_backups": "이 리소스의 데이터베이스 및 스토리지 백업은 서버와 S3에 남습니다. Coolify가 더 이상 관리하지 않으므로 직접 삭제해야 합니다.",
+    "A rebuild is necessary because the changes marked :rebuild change the image: :reasons.": "표시된 변경 중 :rebuild 항목이 이미지를 바꾸므로 재빌드가 필요합니다: :reasons.",
+    "Changes marked :restart need only a new container.": ":restart로 표시된 변경은 새 컨테이너만 있으면 됩니다.",
+    "No public endpoint": "공개 엔드포인트 없음",
+    "This instance has no domain and no public IP, so GitHub cannot send webhooks to it. Set the :url or the :ipv4 in :settings, or use a custom endpoint.": "이 인스턴스에는 도메인과 공인 IP가 없어 GitHub가 웹훅을 보낼 수 없습니다. :settings에서 :url 또는 :ipv4를 설정하거나 사용자 지정 엔드포인트를 사용하세요."
 }

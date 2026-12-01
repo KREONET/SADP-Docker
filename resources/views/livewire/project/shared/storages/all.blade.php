@@ -218,7 +218,7 @@
                                                     @if (! $form['canDeleteStale'] && ! $form['canDeleteToApplyDriverOptions'])
                                                         <x-table.row-action aria-disabled="true" class="listbox-option-disabled"
                                                             data-tooltip="Remove this volume from the Docker Compose file first, then delete it here."
-                                                            data-tooltip-wrap>Delete</x-table.row-action>
+                                                            data-tooltip-wrap>{{ __('Delete') }}</x-table.row-action>
                                                     @endif
                                                 </x-slot:danger>
                                             @endif
