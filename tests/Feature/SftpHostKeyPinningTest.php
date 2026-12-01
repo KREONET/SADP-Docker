@@ -32,6 +32,9 @@ function fakeSftpServer(string $serverKey, ?Throwable $failure = null, ?array &$
         $connection = Mockery::mock(SFTP::class);
         $connection->allows('getServerPublicHostKey')->andReturn($serverKey);
         $connection->allows('rawlist')->andReturn([]);
+        $connection->allows('is_dir')->with('/backups')->andReturn(true);
+        $connection->allows('put')->andReturn(true);
+        $connection->allows('delete')->andReturn(true);
         $connection->allows('disconnect');
 
         return new class($connection, $failure) implements ConnectionProvider
@@ -202,7 +205,8 @@ it('shows the host key fingerprint in the storage form', function () {
 
 it('lets an admin reset the host key, and the next connection test saves it again', function () {
     fakeSftpServer(SFTP_TEST_HOST_KEY);
-    $storage = sftpHostKeyStorage($this->team, ['sftp_host_key' => 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l1GbjE']);
+    // SADP-Docker: only the creator of a storage (or an instance admin) may change it (S3StoragePolicy).
+    $storage = sftpHostKeyStorage($this->team, ['sftp_host_key' => 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l1GbjE', 'user_id' => $this->owner->id]);
     $this->actingAs($this->owner);
     session(['currentTeam' => $this->team]);
 
