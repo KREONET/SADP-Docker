@@ -99,7 +99,7 @@
                                     'running' => ['In progress', 'warning'],
                                     'success' => ['Success', 'success'],
                                     'failed' => ['Failed', 'error'],
-                                    default => [$backup->enabled ? 'Waiting' : 'Disabled', 'neutral'],
+                                    default => [$backup->enabled ? __('Waiting') : __('Disabled'), 'neutral'],
                                 };
                             @endphp
                             <div wire:key="database-backup-schedule-{{ $backup->uuid }}"
@@ -122,18 +122,18 @@
                                 <span class="min-w-0">
                                     <x-backup-s3-storage :enabled="$backup->save_s3" :names="$s3Storages->pluck('name')" :tooltip="$s3Tooltip" />
                                 </span>
-                                <span>{{ $latestExecution?->finished_at?->diffForHumans() ?? ($latestStatus === 'running' ? 'Running now' : 'Never') }}</span>
+                                <span>{{ $latestExecution?->finished_at?->diffForHumans() ?? ($latestStatus === 'running' ? __('Running now') : __('Never')) }}</span>
                                 <span>{{ $backup->executions_count }}</span>
                                 <span class="flex justify-end" x-on:click.stop x-on:keydown.enter.stop>
-                                    <x-table.row-actions label="Backup schedule actions">
+                                    <x-table.row-actions label="{{ __('Backup schedule actions') }}">
                                         @if ($canManageBackups)
                                             <x-table.row-action
                                                 :disabled="! str($database->status)->startsWith('running')"
                                                 :title="! str($database->status)->startsWith('running') ? 'The database must be running to start a backup.' : null"
-                                                wire:click="backupNow('{{ $backup->uuid }}')">Back up now</x-table.row-action>
+                                                wire:click="backupNow('{{ $backup->uuid }}')">{{ __('Back up now') }}</x-table.row-action>
                                         @endif
                                         <x-table.row-action
-                                            wire:click="openSchedule('{{ $backup->uuid }}')">Edit</x-table.row-action>
+                                            wire:click="openSchedule('{{ $backup->uuid }}')">{{ __('Edit') }}</x-table.row-action>
                                     </x-table.row-actions>
                                 </span>
                             </div>
