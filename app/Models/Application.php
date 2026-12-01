@@ -2609,7 +2609,7 @@ class Application extends BaseModel
             }
         }
         if ($this->deploymentType() === 'source' && $this->source->getMorphClass() === ForgejoApp::class) {
-            return $this->forgejoImportCommands($deployment_uuid, $pull_request_id, $git_clone_command, $branch, $customRepository, $escapedBaseDir, $baseDir, $exec_in_docker, $only_checkout, $commit, $pr_branch_name ?? null);
+            return $this->forgejoImportCommands($deployment_uuid, $pull_request_id, $git_clone_command, $branch, $customRepository, $escapedBaseDir, $baseDir, $exec_in_docker, $only_checkout, $commit, $pr_branch_name ?? null, $untrusted_source, $untrustedSshCommand);
         }
         if ($this->deploymentType() === 'deploy_key') {
             $fullRepoUrl = $customRepository;
@@ -3550,25 +3550,35 @@ class Application extends BaseModel
      * Clone over HTTPS with the source's access token. The token is only part of the git commands
      * (hidden from the deployment log), and a same-host rewrite lets submodules authenticate too.
      *
+     * An untrusted source (a pull request from a fork, or one whose branch Coolify cannot place in the
+     * repository) gets the token only for this repository, a clone URL without the token, and an SSH
+     * command without a key, like the GitHub, GitLab, and Gitea sources (upstream v4.7.10).
+     *
      * @return array{commands: string, branch: ?string, fullRepoUrl: string, git: string}
      */
-    private function forgejoImportCommands(string $deployment_uuid, int $pull_request_id, string $git_clone_command, ?string $branch, string $customRepository, string $escapedBaseDir, string $baseDir, bool $exec_in_docker, bool $only_checkout, ?string $commit, ?string $pr_branch_name): array
+    private function forgejoImportCommands(string $deployment_uuid, int $pull_request_id, string $git_clone_command, ?string $branch, string $customRepository, string $escapedBaseDir, string $baseDir, bool $exec_in_docker, bool $only_checkout, ?string $commit, ?string $pr_branch_name, bool $untrusted_source = false, ?string $untrustedSshCommand = null): array
     {
         $url = parse_url(filter_var((string) data_get($this, 'source.html_url'), FILTER_SANITIZE_URL)) ?: [];
         $scheme = $url['scheme'] ?? 'https';
         $hostWithPort = $this->urlHostWithPort($url);
         $pathPrefix = rtrim($url['path'] ?? '', '/');
-        $encodedToken = rawurlencode((string) $this->source->access_token);
-
-        $gitConfigOptions = '-c '.escapeshellarg("url.{$scheme}://oauth2:{$encodedToken}@{$hostWithPort}{$pathPrefix}/.insteadOf={$scheme}://{$hostWithPort}{$pathPrefix}/");
+        $token = (string) $this->source->access_token;
+        $encodedToken = rawurlencode($token);
 
         $repoUrl = $this->forgejoRepositoryUrl($customRepository);
-        $cloneCommand = $this->applyGitConfigOptionsToCloneCommand("{$git_clone_command} ".escapeshellarg($repoUrl)." {$escapedBaseDir}", $gitConfigOptions);
-        $cloneCommand = $this->setGitImportSettings($deployment_uuid, $cloneCommand, commit: $commit, gitConfigOptions: $gitConfigOptions, baseDir: $baseDir, onlyCheckout: $only_checkout);
+        $untrustedCloneUrl = "{$scheme}://{$hostWithPort}{$pathPrefix}/{$customRepository}.git";
+        $gitConfigOptions = $untrusted_source
+            ? $this->gitRepositoryCredentialOptions($untrustedCloneUrl, 'oauth2', $token)
+            : '-c '.escapeshellarg("url.{$scheme}://oauth2:{$encodedToken}@{$hostWithPort}{$pathPrefix}/.insteadOf={$scheme}://{$hostWithPort}{$pathPrefix}/");
+
+        // The origin URL of an untrusted clone has no token, so relative submodule URLs do not get it.
+        $cloneUrl = $untrusted_source ? $untrustedCloneUrl : $repoUrl;
+        $cloneCommand = $this->applyGitConfigOptionsToCloneCommand("{$git_clone_command} ".escapeshellarg($cloneUrl)." {$escapedBaseDir}", $gitConfigOptions);
+        $cloneCommand = $this->setGitImportSettings($deployment_uuid, $cloneCommand, commit: $commit, gitConfigOptions: $gitConfigOptions, baseDir: $baseDir, onlyCheckout: $only_checkout, untrustedSshCommand: $untrustedSshCommand);
 
         if ($pull_request_id !== 0) {
             $branch = "pull/{$pull_request_id}/head:{$pr_branch_name}";
-            $checkout = $this->buildGitCheckoutCommand((string) $pr_branch_name, gitConfigOptions: $gitConfigOptions);
+            $checkout = $this->buildGitCheckoutCommand((string) $pr_branch_name, gitConfigOptions: $gitConfigOptions, untrustedSshCommand: $untrustedSshCommand);
             $cloneCommand = "{$cloneCommand} && cd {$escapedBaseDir} && git {$gitConfigOptions} fetch origin ".escapeshellarg($branch)." && {$checkout}";
         }
 
