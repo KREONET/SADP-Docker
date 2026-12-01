@@ -280,6 +280,7 @@ class Index extends Component
             ApplicationDeploymentStatus::IN_PROGRESS->value => __('In progress'),
             ApplicationDeploymentStatus::QUEUED->value => __('Queued'),
             ApplicationDeploymentStatus::CANCELLED_BY_USER->value => __('Cancelled'),
+            ApplicationDeploymentStatus::SKIPPED->value => __('Skipped'),
         ];
 
         $this->statusFilterOptions = collect($statusLabels)

@@ -64,13 +64,13 @@
                 <x-application.settings-subsection id="api-section" title="{{ __('API and MCP') }}">
                     <div class="grid gap-4 lg:grid-cols-2">
                         <x-forms.listbox id="is_api_enabled" :label="__('API access')"
-                            :helper="__('Allow authenticated requests to the Coolify REST API.')"
+                            :helper="__('Allow authenticated requests to the Coolify REST API. This setting does not control the MCP server.')"
                             :options="[
                                 ['value' => true, 'label' => __('Enabled')],
                                 ['value' => false, 'label' => __('Disabled')],
                             ]" />
                         <x-forms.listbox id="is_mcp_server_enabled" :label="__('MCP server')"
-                            :helper="__('Expose the authenticated Streamable HTTP endpoint at /mcp.')"
+                            :helper="__('Expose the authenticated Streamable HTTP endpoint at /mcp. MCP can read and change resources while API access is disabled. Disable this to remove MCP access.')"
                             :options="[
                                 ['value' => true, 'label' => __('Enabled')],
                                 ['value' => false, 'label' => __('Disabled')],

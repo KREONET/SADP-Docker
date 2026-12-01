@@ -113,19 +113,26 @@ test('database backup page offers only usable S3 storages of the database team',
         'database_id' => $this->postgres->id,
         'database_type' => $this->postgres->getMorphClass(),
     ]);
-    $url = route('project.database.backup.execution', [
+    $url = route('project.database.backup.index', [
         'project_uuid' => $this->project->uuid,
         'environment_uuid' => $this->environment->uuid,
         'database_uuid' => $this->postgres->uuid,
-        'backup_uuid' => $backup->uuid,
+        'schedule' => $backup->uuid,
     ]);
 
-    $this->get($url)
-        ->assertOk()
-        ->assertSee('team-a-s3')
-        ->assertDontSee('team-a-unusable-s3')
-        ->assertDontSee('team-b-s3');
+    foreach ([$this->teamA, $this->teamB] as $startingTeam) {
+        switchSessionTeamForResourceTeamListTest($startingTeam);
 
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('team-a-s3')
+            ->assertDontSee('team-a-unusable-s3')
+            ->assertDontSee('team-b-s3');
+        expect(currentTeam()->id)->toBe($this->teamA->id);
+    }
+
+    $this->user->teams()->detach($this->teamA);
+    $this->user->unsetRelation('teams');
     switchSessionTeamForResourceTeamListTest($this->teamB);
-    $this->get($url)->assertRedirect(route('dashboard'));
+    $this->get($url)->assertRedirect(route('dashboard'))->assertDontSee('team-a-s3');
 });

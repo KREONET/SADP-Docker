@@ -29,7 +29,7 @@ it('provisions the loki data source that the coolify logs dashboard uses', funct
 
 it('can serve the vite dev server through the app port for single-port access', function () use ($root) {
     $vite = Yaml::parseFile($root.'/docker-compose.dev-multi.yml')['services']['vite'];
-    $nginx = file_get_contents($root.'/docker/development/etc/nginx/site-opts.d/http.conf');
+    $nginx = file_get_contents($root.'/docker/development/etc/nginx/server-opts.d/coolify.conf');
     $viteConfig = file_get_contents($root.'/vite.config.js');
     $devScript = file_get_contents($root.'/scripts/dev');
 

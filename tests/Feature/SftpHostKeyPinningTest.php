@@ -32,6 +32,9 @@ function fakeSftpServer(string $serverKey, ?Throwable $failure = null, ?array &$
         $connection = Mockery::mock(SFTP::class);
         $connection->allows('getServerPublicHostKey')->andReturn($serverKey);
         $connection->allows('rawlist')->andReturn([]);
+        $connection->allows('is_dir')->with('/backups')->andReturn(true);
+        $connection->allows('put')->andReturn(true);
+        $connection->allows('delete')->andReturn(true);
         $connection->allows('disconnect');
 
         return new class($connection, $failure) implements ConnectionProvider

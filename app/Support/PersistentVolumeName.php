@@ -58,12 +58,12 @@ class PersistentVolumeName
      *
      * @param  iterable<string>  $existingNames  names of the volumes of the resource (of the whole service for services)
      */
-    public static function findComposeVolume(iterable $existingNames, string $purpose, string $legacyPrefix): ?string
+    public static function findComposeVolume(iterable $existingNames, string $purpose, string $legacyPrefix, bool $includePreviews = true): ?string
     {
         $purpose = self::purposeSlug($purpose);
 
         foreach ($existingNames as $name) {
-            $base = preg_replace('/-pr-\d+$/', '', $name);
+            $base = $includePreviews ? preg_replace('/-pr-\d+$/', '', $name) : $name;
             foreach (array_unique([$name, $base]) as $candidate) {
                 if ($candidate === "{$legacyPrefix}_{$purpose}") {
                     return $candidate;

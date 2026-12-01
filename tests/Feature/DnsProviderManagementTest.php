@@ -801,7 +801,7 @@ test('dns records point only at an address of the resource server in a zone of t
 
 test('a dns record is never created for a private server address', function (string $address, ?string $content) {
     ['application' => $application, 'zone' => $zone] = prepareManagedDnsApplication();
-    Server::query()->whereKey($application->destination->server_id)->update(['ip' => $address]);
+    $application->destination->server->update(['ip' => $address]);
     Http::fake();
 
     Livewire::test(Domains::class, ['application' => $application->fresh()])
