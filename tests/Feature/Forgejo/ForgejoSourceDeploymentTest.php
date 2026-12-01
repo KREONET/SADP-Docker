@@ -70,6 +70,35 @@ test('the clone command uses the token of the source, the server port and the pa
         ->toContain('insteadOf=https://forge.example.com:3443/git/');
 });
 
+test('an untrusted pull request gets the token only for its repository and no ssh key', function () {
+    $application = forgejoSourcedApplication($this->source);
+    $application->settings->update(['is_git_submodules_enabled' => true]);
+
+    $result = $application->fresh()->generateGitImportCommands('deploy-uuid', pull_request_id: 7, exec_in_docker: false, untrusted_source: true);
+
+    $header = fn (string $url): string => trim(tap(\Symfony\Component\Process\Process::fromShellCommandline("{$result['git']} config --get-urlmatch http.extraHeader ".escapeshellarg($url)))->run()->getOutput());
+
+    expect($result['commands'])
+        ->not->toContain('oauth2:tok')
+        ->not->toContain('insteadOf')
+        ->toContain("'https://forge.example.com:3443/git/platform/api.git'")
+        ->toContain("fetch origin 'pull/7/head:pr-7-coolify'")
+        // The checkout and submodule update of the pull request run without a key.
+        ->toContain('-o IdentityFile=none -o IdentitiesOnly=yes')
+        ->and($header('https://forge.example.com:3443/git/platform/api.git/info/lfs'))->toBe('Authorization: Basic '.base64_encode('oauth2:tok/en+secret'))
+        ->and($header('https://forge.example.com:3443/git/platform/other.git'))->toBe('');
+});
+
+test('a trusted pull request keeps the same-host token rewrite for submodules', function () {
+    $application = forgejoSourcedApplication($this->source);
+
+    $result = $application->generateGitImportCommands('deploy-uuid', pull_request_id: 7, exec_in_docker: false);
+
+    expect($result['commands'])->toContain('insteadOf=https://forge.example.com:3443/git/')
+        ->toContain(escapeshellarg(FORGEJO_REPOSITORY_URL))
+        ->not->toContain('IdentityFile=none');
+});
+
 test('the clone runs inside the helper container during a deployment', function () {
     $application = forgejoSourcedApplication($this->source);
 
