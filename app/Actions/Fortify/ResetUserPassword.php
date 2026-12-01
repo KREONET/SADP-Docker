@@ -21,11 +21,12 @@ class ResetUserPassword implements ResetsUserPasswords
             'password' => ['required', Password::defaults(), 'confirmed'],
         ])->validate();
 
+        // The reset link went to the mailbox, so its owner now holds the password.
         $user->forceFill([
             'password' => Hash::make($input['password']),
             'local_password_set_at' => now(),
             'force_password_reset' => false,
-        ])->save();
+        ])->forceFill(['created_by_invitation' => false])->save();
         $user->deleteAllSessions();
     }
 }

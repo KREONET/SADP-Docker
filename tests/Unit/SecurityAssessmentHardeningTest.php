@@ -9,14 +9,26 @@ use Symfony\Component\Yaml\Yaml;
 
 function productionNginxSite(): string
 {
-    return file_get_contents(dirname(__DIR__, 2).'/docker/production/etc/nginx/site-opts.d/http.conf');
+    // Included in the server block of the serversideup/php base image site (server-opts.d/*.conf).
+    return file_get_contents(dirname(__DIR__, 2).'/docker/production/etc/nginx/server-opts.d/coolify.conf');
 }
 
-it('hides the nginx and PHP versions', function () {
-    expect(productionNginxSite())
-        ->toContain('server_tokens off;')
-        ->toContain('fastcgi_hide_header X-Powered-By;');
-});
+it('hides the nginx and PHP versions', function (string $dockerfile, string $site) {
+    $root = dirname(__DIR__, 2);
+
+    // server_tokens is rendered by the base image nginx.conf template from NGINX_SERVER_TOKENS.
+    expect(file_get_contents($root.'/'.$dockerfile))->toContain('ENV NGINX_SERVER_TOKENS=off')
+        ->and(file_get_contents($root.'/'.$site))->toContain('fastcgi_hide_header X-Powered-By;');
+})->with([
+    'production' => ['docker/production/Dockerfile', 'docker/production/etc/nginx/server-opts.d/coolify.conf'],
+    'development' => ['docker/development/Dockerfile', 'docker/development/etc/nginx/server-opts.d/coolify.conf'],
+]);
+
+it('limits the request body to post_max_size (CVE-2026-109618 hardening)', function (string $dockerfile) {
+    expect(file_get_contents(dirname(__DIR__, 2).'/'.$dockerfile))
+        ->toContain('ENV NGINX_CLIENT_MAX_BODY_SIZE=256M')
+        ->not->toContain('NGINX_CLIENT_MAX_BODY_SIZE=2048M');
+})->with(['docker/production/Dockerfile', 'docker/development/Dockerfile']);
 
 it('does not serve the Vite build manifest (F-01 / F-07)', function () {
     expect(productionNginxSite())
@@ -36,8 +48,8 @@ it('proxies only the Pusher client path and the terminal socket through the pane
         ->toMatch('/location = \/terminal\/ws \{[^}]*proxy_pass http:\/\/127\.0\.0\.1:6002;/s')
         ->not->toContain('location /apps');
 })->with([
-    'production' => ['docker/production/etc/nginx/site-opts.d/http.conf'],
-    'development' => ['docker/development/etc/nginx/site-opts.d/http.conf'],
+    'production' => ['docker/production/etc/nginx/server-opts.d/coolify.conf'],
+    'development' => ['docker/development/etc/nginx/server-opts.d/coolify.conf'],
 ]);
 
 it('publishes the panel, Reverb and the terminal on loopback by default (F-03 / F-06)', function (string $composeFile) {
@@ -80,19 +92,34 @@ it('validates the bind address variables during install', function (string $scri
     'nightly install script' => ['other/nightly/install.sh'],
 ]);
 
-it('pins patched runtime versions in the production image', function () {
-    $dockerfile = file_get_contents(dirname(__DIR__, 2).'/docker/production/Dockerfile');
+it('pins patched runtime versions in the image', function (string $path) {
+    $dockerfile = file_get_contents(dirname(__DIR__, 2).'/'.$path);
 
     preg_match('/^ARG NGINX_VERSION=1\.31\.(\d+)-r\d+$/m', $dockerfile, $nginx);
     preg_match('/^ARG CLOUDFLARED_VERSION=(\d{4}\.\d+\.\d+)$/m', $dockerfile, $cloudflared);
-    preg_match('/^ARG SERVERSIDEUP_PHP_VERSION=8\.4\.(\d+)-/m', $dockerfile, $php);
+    preg_match('/^ARG SERVERSIDEUP_PHP_VERSION=8\.4\.(\d+)-fpm-nginx-alpine-v5\.(\d+)\.\d+$/m', $dockerfile, $php);
 
-    // nginx 1.31.7: CVE-2026-15176/93479/95101/97205/97629. cloudflared 2026.10.3: eMudhra CA compromise.
-    // PHP 8.4.27: CVE-2026-109618/109619 (PHP2Shell).
-    expect((int) $nginx[1])->toBeGreaterThanOrEqual(7)
+    // nginx 1.31.7: CVE-2026-15176/93479/95101/97205/97629.
+    // nginx 1.31.9: CVE-2026-113425/118899/120967/120993/121810/123007/123633/123634/123640/125283.
+    // nginx 1.31.10: CVE-2026-132779 (TLS 1.3 ssl_early_data CPU exhaustion).
+    // cloudflared 2026.10.3: eMudhra CA compromise. PHP 8.4.27: CVE-2026-109618/109619 (PHP2Shell).
+    expect((int) $nginx[1])->toBeGreaterThanOrEqual(10)
         ->and(version_compare($cloudflared[1], '2026.10.3', '>='))->toBeTrue()
-        ->and((int) $php[1])->toBeGreaterThanOrEqual(27)
+        ->and((int) $php[1])->toBeGreaterThanOrEqual(28)
+        // An exact PHP patch version and the serversideup v5 line (s6-overlay user-bundles.d).
+        ->and((int) $php[2])->toBeGreaterThanOrEqual(2)
         ->and($dockerfile)->not->toContain('FROM node:24-alpine');
+})->with(['docker/production/Dockerfile', 'docker/development/Dockerfile']);
+
+it('pins Traefik lines that have the 2026-11 security fixes', function () {
+    $traefik = collect(json_decode(file_get_contents(dirname(__DIR__, 2).'/upstream.json'), true)['traefik'])
+        ->map(fn (array $pin) => $pin['version']);
+
+    // v3.7.20 / v3.8.0: GHSA-3rh5-223h-cpwr, GHSA-42x2-976f-ph52, GHSA-9657-c2gv-wjpj (and every v3.7.18 fix).
+    // v2.11.64: GHSA-9657-c2gv-wjpj, GHSA-rr42-h8r2-f28g, GHSA-p956-6gvv-mxqp, GHSA-cp28-5662-543f, GHSA-xv5x-242w-7hf7.
+    expect(version_compare($traefik['v3.8'], '3.8.0', '>='))->toBeTrue()
+        ->and(version_compare($traefik['v3.7'], '3.7.20', '>='))->toBeTrue()
+        ->and(version_compare($traefik['v2.11'], '2.11.64', '>='))->toBeTrue();
 });
 
 it('verifies the cloudflared download checksum', function () {

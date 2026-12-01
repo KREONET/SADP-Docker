@@ -120,7 +120,7 @@ class ApplicationsController extends Controller
 
     private function exposeFileStorageContentIfAllowed(LocalFileVolume|LocalPersistentVolume $storage): LocalFileVolume|LocalPersistentVolume
     {
-        if (request()->attributes->get('can_read_sensitive', false) === true) {
+        if (canReadResourceSecretsFromApi($storage->resource)) {
             $storage->makeVisible(['content']);
         }
 
@@ -135,7 +135,7 @@ class ApplicationsController extends Controller
             'resourceable_id',
             'resourceable_type',
         ]);
-        if (request()->attributes->get('can_read_sensitive', false) === true) {
+        if (canReadResourceSecretsFromApi($application)) {
             $application->makeVisible([
                 ...Application::COMMAND_AND_CONFIGURATION_ATTRIBUTES,
                 'custom_labels',
@@ -766,6 +766,10 @@ class ApplicationsController extends Controller
             new OA\Response(
                 response: 400,
                 ref: '#/components/responses/400',
+            ),
+            new OA\Response(
+                response: 429,
+                description: 'GitHub API rate limit exceeded. The message tells when to try again.',
             ),
             new OA\Response(
                 response: 409,
@@ -3342,6 +3346,7 @@ class ApplicationsController extends Controller
             new OA\Parameter(name: 'delete_volumes', in: 'query', required: false, description: 'Delete volumes.', schema: new OA\Schema(type: 'boolean', default: true)),
             new OA\Parameter(name: 'docker_cleanup', in: 'query', required: false, description: 'Run docker cleanup when the server disk usage is at or above its cleanup threshold. Skipped when a cleanup ran on the server in the last hour.', schema: new OA\Schema(type: 'boolean', default: true)),
             new OA\Parameter(name: 'delete_connected_networks', in: 'query', required: false, description: 'Delete connected networks.', schema: new OA\Schema(type: 'boolean', default: true)),
+            new OA\Parameter(name: 'delete_backups', in: 'query', required: false, description: 'Delete the storage backups, on the server and on S3.', schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
             new OA\Response(
@@ -3400,7 +3405,8 @@ class ApplicationsController extends Controller
             deleteVolumes: $request->boolean('delete_volumes', true),
             deleteConnectedNetworks: $request->boolean('delete_connected_networks', true),
             deleteConfigurations: $request->boolean('delete_configurations', true),
-            dockerCleanup: $request->boolean('docker_cleanup', true)
+            dockerCleanup: $request->boolean('docker_cleanup', true),
+            deleteBackups: $request->boolean('delete_backups', false),
         );
 
         auditLog('api.application.deleted', [
@@ -4943,6 +4949,7 @@ class ApplicationsController extends Controller
                 response: 404,
                 ref: '#/components/responses/404',
             ),
+            new OA\Response(response: 429, description: 'Deployment queue is full.'),
         ]
     )]
     public function action_deploy(Request $request)
@@ -4973,13 +4980,14 @@ class ApplicationsController extends Controller
             is_api: true,
             no_questions_asked: $instant_deploy
         );
+        if ($result['status'] === 'queue_full') {
+            return response()->json(['message' => $result['message']], 429);
+        }
         if ($result['status'] === 'skipped') {
-            return response()->json(
-                [
-                    'message' => $result['message'],
-                ],
-                200
-            );
+            return response()->json([
+                'message' => $result['message'],
+                'deployment_uuid' => $result['deployment_uuid'],
+            ], 200);
         }
 
         auditLog('api.application.deployed', [
@@ -5143,6 +5151,7 @@ class ApplicationsController extends Controller
                 response: 404,
                 ref: '#/components/responses/404',
             ),
+            new OA\Response(response: 429, description: 'Deployment queue is full.'),
         ]
     )]
     public function action_restart(Request $request)
@@ -5170,9 +5179,13 @@ class ApplicationsController extends Controller
             restart_only: true,
             is_api: true,
         );
+        if ($result['status'] === 'queue_full') {
+            return response()->json(['message' => $result['message']], 429);
+        }
         if ($result['status'] === 'skipped') {
             return response()->json([
                 'message' => $result['message'],
+                'deployment_uuid' => $result['deployment_uuid'],
             ], 200);
         }
 
@@ -5369,8 +5382,13 @@ class ApplicationsController extends Controller
         // This is much faster and avoids timeouts for GitHub Apps with many repositories
         $response = Http::GitHub($githubApp->api_url, $token)
             ->timeout(20)
-            ->retry(3, 200, throw: false)
+            ->retry(3, 200, isTransientGithubFailure(...), throw: false)
             ->get("/repos/{$gitRepository}");
+
+        $rateLimitMessage = githubRateLimitMessage($response);
+        if ($rateLimitMessage !== null) {
+            return response()->json(['message' => $rateLimitMessage], 429);
+        }
 
         if ($response->status() === 404 || $response->status() === 403) {
             return response()->json(['message' => 'Repository not found or not accessible by the GitHub App.'], 404);
@@ -6662,7 +6680,7 @@ class ApplicationsController extends Controller
             ], 422);
         }
 
-        if (! GetRollbackImages::allows($application, $commit)) {
+        if (! GetRollbackImages::allowsRollbackTo($application, $commit)) {
             return response()->json([
                 'message' => 'Validation failed.',
                 'errors' => ['commit' => ['The commit is not a rollback image or a successful deployment of this application.']],

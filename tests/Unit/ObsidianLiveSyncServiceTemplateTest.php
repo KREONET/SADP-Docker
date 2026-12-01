@@ -8,7 +8,7 @@ it('includes an Obsidian LiveSync one-click service template', function () {
     $compose = file_get_contents($templatePath);
 
     expect($compose)
-        ->toContain('image: couchdb:3.4.2')
+        ->toContain('image: couchdb:3.5.3')
         ->toContain('SERVICE_FQDN_COUCHDB_5984')
         ->toContain('COUCHDB_USER=${SERVICE_USER_COUCHDB}')
         ->toContain('COUCHDB_PASSWORD=${SERVICE_PASSWORD_64_COUCHDB}')
