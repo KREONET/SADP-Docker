@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\ComposeRejectedException;
 use App\Services\ContainerStatusAggregator;
 use App\Services\ControllerIngress\ControllerIngress;
 use App\Services\DockerImageParser;
@@ -79,15 +80,20 @@ class Service extends BaseModel
     ];
 
     /**
+     * Compose files that can embed credentials. Only `read:sensitive` or `root` tokens may read them.
+     */
+    public const COMPOSE_ATTRIBUTES = [
+        'docker_compose_raw',
+        'docker_compose',
+    ];
+
+    /**
      * Sensitive fields hidden by default in serialized output (toArray/toJson).
      * API controllers should call makeVisible([...]) for callers with the
      * `read:sensitive` or `root` token ability. Internal compose generators
      * must makeVisible explicitly before toArray().
      */
-    protected $hidden = [
-        'docker_compose',
-        'docker_compose_raw',
-    ];
+    protected $hidden = self::COMPOSE_ATTRIBUTES;
 
     protected function casts(): array
     {
@@ -164,7 +170,7 @@ class Service extends BaseModel
     {
         return Attribute::make(
             get: function () {
-                return $this->server->isFunctional();
+                return $this->server?->isFunctional() ?? false;
             }
         );
     }
@@ -716,6 +722,21 @@ class Service extends BaseModel
                         ]);
                     }
                     $fields->put('Elasticsearch', $data->toArray());
+                    break;
+                case $image->contains('opensearch'):
+                    $data = collect([]);
+                    $opensearch_password = $this->environment_variables()->where('key', 'SERVICE_PASSWORD_OPENSEARCH')->first();
+                    if ($opensearch_password) {
+                        $data = $data->merge([
+                            'Password (default user: admin)' => [
+                                'key' => data_get($opensearch_password, 'key'),
+                                'value' => data_get($opensearch_password, 'value'),
+                                'rules' => 'required',
+                                'isPassword' => true,
+                            ],
+                        ]);
+                    }
+                    $fields->put('OpenSearch', $data->toArray());
                     break;
                 case $image->contains('directus'):
                     $data = collect([]);
@@ -1649,6 +1670,32 @@ class Service extends BaseModel
         return service_configuration_dir()."/{$this->uuid}";
     }
 
+    /**
+     * Docker Compose must accept the generated file, or the next deployment fails with the old containers still running.
+     * Call it after parse(), in the transaction that saves the Compose file. The check is best effort: it is skipped
+     * when the server is not reachable or the SSH connection fails, so the file can still be edited.
+     *
+     * @throws ComposeRejectedException If `docker compose config` on the server rejects the generated file
+     */
+    public function ensureDockerComposeAccepted(): void
+    {
+        $server = $this->server;
+        if (! $server?->isFunctional()) {
+            return;
+        }
+        try {
+            checkComposeFileOnServer((string) $this->docker_compose, $server, $this->workdir());
+        } catch (\Throwable $e) {
+            // Only an exit code of the remote command is a rejection: 255 is an SSH failure, 124 a timeout.
+            $exitCode = $e->getCode();
+            if (! $e instanceof \RuntimeException || ! is_int($exitCode) || in_array($exitCode, [0, 124, 255], true)) {
+                return;
+            }
+
+            throw new ComposeRejectedException("Docker Compose rejected the file, so Coolify did not save it.\n{$e->getMessage()}", previous: $e);
+        }
+    }
+
     public function saveComposeConfigs()
     {
         // Guard against null or empty docker_compose
@@ -1678,6 +1725,10 @@ class Service extends BaseModel
         }
 
         $envs_from_coolify = $this->environment_variables()->get();
+        // So that Docker Compose can resolve ${COOLIFY_RESOURCE_UUID} in the compose file
+        if ($envs_from_coolify->where('key', 'COOLIFY_RESOURCE_UUID')->isEmpty()) {
+            $envs->push("COOLIFY_RESOURCE_UUID={$this->uuid}");
+        }
         $sorted = $envs_from_coolify->sortBy(function ($env) {
             if (str($env->key)->startsWith('SERVICE_')) {
                 return 1;
@@ -1721,6 +1772,31 @@ class Service extends BaseModel
     public function networks()
     {
         return getTopLevelNetworks($this);
+    }
+
+    /**
+     * The networks of this service that the proxy needs: the stack network and the external networks.
+     * Docker Compose creates the internal networks itself, with the project name as prefix.
+     *
+     * @return Collection<int, string>
+     */
+    public function proxyNetworks(): Collection
+    {
+        if ($this->networks()->isEmpty()) {
+            return collect();
+        }
+        try {
+            $topLevelNetworks = data_get(parseDockerComposeYaml($this->docker_compose_raw), 'networks', []);
+        } catch (\Exception) {
+            $topLevelNetworks = [];
+        }
+
+        return collect(is_array($topLevelNetworks) ? $topLevelNetworks : [])
+            ->filter(fn ($network) => is_array($network) && filter_var(data_get($network, 'external'), FILTER_VALIDATE_BOOLEAN))
+            ->map(fn ($network, $key) => (string) data_get($network, 'name', $key))
+            ->prepend($this->uuid)
+            ->unique()
+            ->values();
     }
 
     protected function isDeployable(): Attribute

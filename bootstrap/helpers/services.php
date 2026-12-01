@@ -360,6 +360,8 @@ function getFilesystemVolumesFromServer(ServiceApplication|ServiceDatabase|Appli
                 instant_remote_process([
                     'mkdir -p -- "$(dirname -- '.$escapedFileLocation.')"',
                     "echo '$content' | base64 -d | tee -- {$escapedFileLocation}",
+                    // Same mode as LocalFileVolume::saveStorageOnServer(): readable for a non-root container user with any umask.
+                    "chmod a+rx -- {$escapedFileLocation}",
                 ], $server);
             } elseif ($state === 'missing' && $fileVolume->is_directory && $isInit) {
                 // Does not exists (no dir or file), flagged as directory, is init
@@ -396,7 +398,7 @@ function updateCompose(ServiceApplication|ServiceDatabase $resource)
         // Switch Image
         $updatedImage = data_get_str($resource, 'image');
         $currentImage = data_get_str($dockerCompose, ['services', $name, 'image']);
-        if ($currentImage !== $updatedImage) {
+        if ($updatedImage->isNotEmpty() && $currentImage->value() !== $updatedImage->value()) {
             data_set($dockerCompose, ['services', $name, 'image'], $updatedImage->value());
             $dockerComposeRaw = Yaml::dump($dockerCompose, 10, 2);
             $resource->service->docker_compose_raw = $dockerComposeRaw;
@@ -750,7 +752,20 @@ function clone_service(Service $source, StandaloneDocker|SwarmDocker $destinatio
             $newResource->fill(['status' => 'exited'])->save();
 
             $sourceResource = $sourcesByName->get($newResource->name);
-            if (! $sourceResource || ! $cloneVolumeData) {
+            if (! $sourceResource) {
+                continue;
+            }
+
+            // The saved Compose file has no `content:` anymore, so parse() makes each bind a directory.
+            $sourceFilesByMount = $sourceResource->fileStorages()->get()->keyBy('mount_path');
+            foreach ($newResource->fileStorages()->get() as $fileStorage) {
+                $sourceFile = $sourceFilesByMount->get($fileStorage->mount_path);
+                if ($sourceFile) {
+                    $fileStorage->forceFill($sourceFile->only(['content', 'is_directory', 'chown', 'chmod']))->save();
+                }
+            }
+
+            if (! $cloneVolumeData) {
                 continue;
             }
 

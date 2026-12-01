@@ -137,7 +137,7 @@
             'active' => $activeMenu === 'swarm',
             'icon' => 'layers',
             'group' => 'Networking',
-            'visible' => ! $server->isBuildServer() && ! $server->settings->is_cloudflare_tunnel,
+            'visible' => $server->isSwarm() || (! $server->isBuildServer() && ! $server->settings->is_cloudflare_tunnel),
         ],
         [
             'label' => 'Images',

@@ -14,6 +14,7 @@
     finished: [t('Success'), 'ok'],
     failed: [t('Failed'), 'bad'],
     'cancelled-by-user': [t('Cancelled'), 'idle'],
+    skipped: [t('Skipped'), 'idle'],
   };
   const status = value => STATUS[value] || [String(value || t('Unknown')).replace(/[-_]/g, ' '), 'idle'];
 

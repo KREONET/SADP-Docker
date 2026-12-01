@@ -218,7 +218,8 @@ it('mounts the Sentinel database and traffic log directory from the server data 
         ->and(StartSentinel::sentinelTrafficEnvironment($server))->toHaveKey('TRAFFIC_ACCESS_LOG_PATH', "{$directory}/access.log")
         ->and($script)->toContain("-v {$base}/sentinel:/app/db")
         ->toContain(escapeshellarg("{$directory}:{$directory}:ro"))
-        ->toContain("--env-file {$base}/sentinel.env");
+        ->toContain("--env-file {$base}/sentinel.env")
+        ->and(sentinelEnvFile($script))->toHaveKey('TRAFFIC_ACCESS_LOG_PATH', "{$directory}/access.log");
     if ($kind !== 'testing-host') {
         expect($script)->not->toContain('/var/lib/docker/volumes');
     }
