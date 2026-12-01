@@ -1715,7 +1715,8 @@ function service_templates_cdn_url(): ?string
 
     return match (true) {
         isDev() => null,
-        preg_match('/^\d+\.\d+\.\d+$/', $version) === 1 => $url,
+        // SADP-Docker releases (4.7.10-sadp) are stable releases and take the stable templates.
+        preg_match('/^\d+\.\d+\.\d+(-sadp)?$/', $version) === 1 => $url,
         preg_match('/^\d+\.\d+\.\d+-(beta|rc)\.\d+$/', $version) === 1 => dirname($url).'/preview/'.basename($url),
         preg_match('/^\d+\.\d+\.\d+-(alpha\.\d+|(alpha|beta|rc)\.\d+\.\d{8}\.\d+)$/', $version) === 1 => dirname($url).'/nightly/'.basename($url),
         default => null,
