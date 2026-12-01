@@ -3438,7 +3438,7 @@ class ApplicationDeploymentJob implements ShouldBeEncrypted, ShouldQueue
                     $this->start_by_compose_file();
                     $this->health_check();
                     $this->wait_for_proxy_to_route_new_container();
-                    if ($this->newVersionIsHealthy) {
+                    if ($this->newVersionIsHealthy()) {
                         // Move the controller's traffic to the new container before the old one stops.
                         $this->activateControllerIngress([$this->container_name], sync: true);
                     }
