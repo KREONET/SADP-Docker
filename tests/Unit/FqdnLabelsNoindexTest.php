@@ -64,7 +64,7 @@ describe('Traefik noindex middleware', function () {
             ->not->toContain('coolify-hsts')
             ->toContain(
                 'https-0-testuuid-stripprefix',
-                'gzip-sse',
+                'gzip-no-media',
                 '0-testuuid-to-www',
                 'http-basic-auth-testuuid',
                 '0-testuuid-noindex',

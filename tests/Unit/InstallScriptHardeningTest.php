@@ -130,11 +130,13 @@ it('binds the panel port to COOLIFY_BIND_ADDRESS and the realtime ports to loopb
 ]);
 
 it('hides the nginx and PHP versions at server level', function () {
-    $site = file_get_contents(dirname(__DIR__, 2).'/docker/production/etc/nginx/site-opts.d/http.conf');
-    $http = file_get_contents(dirname(__DIR__, 2).'/docker/production/etc/nginx/conf.d/custom.conf');
+    $root = dirname(__DIR__, 2);
+    $site = file_get_contents($root.'/docker/production/etc/nginx/server-opts.d/coolify.conf');
+    $http = file_get_contents($root.'/docker/production/etc/nginx/conf.d/custom.conf');
 
-    expect($site)->toContain("server_tokens off;\n")
-        ->toContain("fastcgi_hide_header X-Powered-By;\n")
+    // The base image renders server_tokens in its http block from NGINX_SERVER_TOKENS.
+    expect(file_get_contents($root.'/docker/production/Dockerfile'))->toContain('ENV NGINX_SERVER_TOKENS=off')
+        ->and($site)->toContain("fastcgi_hide_header X-Powered-By;\n")
         // The base image already sets server_tokens in the http block; repeating it there fails nginx -t.
         ->and($http)->not->toContain('server_tokens');
 });

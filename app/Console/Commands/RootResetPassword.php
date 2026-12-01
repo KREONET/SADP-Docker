@@ -32,6 +32,13 @@ class RootResetPassword extends Command
      */
     public function handle(): int
     {
+        $user = User::find(0);
+        if (! $user) {
+            $this->error('Root user not found. Create the root account in the browser first.');
+
+            return self::FAILURE;
+        }
+
         $this->info('You are about to reset the root password.');
         $password = password('Give me a new password for root user: ');
         $passwordAgain = password('Again');

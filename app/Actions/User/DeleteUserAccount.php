@@ -26,17 +26,20 @@ class DeleteUserAccount
     /*
      * Upstream Coolify (v4.5+) calls this action as an instance with blockers()/handle(). This fork
      * deletes accounts through execute() on every path, so these methods delegate to it.
+     * $cancelledTeam (upstream v4.7.6+, Coolify Cloud subscriptions) is accepted for signature
+     * compatibility only: this distribution has no subscriptions, and execute() removes every
+     * single-member team with the account.
      */
 
     /**
      * @return list<string>
      */
-    public function blockers(User $user, bool $removeTeamResources = false): array
+    public function blockers(User $user, ?Team $cancelledTeam = null): array
     {
         return $user->id === 0 ? [__('The root account cannot be deleted.')] : [];
     }
 
-    public function handle(User $user, bool $removeTeamResources = false): void
+    public function handle(User $user, ?Team $cancelledTeam = null): void
     {
         static::execute($user, 'self');
     }
@@ -44,7 +47,7 @@ class DeleteUserAccount
     /**
      * @return list<string>
      */
-    public function confirmationActions(User $user): array
+    public function confirmationActions(User $user, ?Team $cancelledTeam = null): array
     {
         return [__('Your account will be permanently deleted.')];
     }

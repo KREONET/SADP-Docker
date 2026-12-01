@@ -33,7 +33,7 @@ class RootUserSeeder extends Seeder
                 'username' => $username,
                 'password' => env('ROOT_USER_PASSWORD'),
             ], [
-                'email' => ['required', 'email:rfc', 'max:255'],
+                'email' => ['required', 'email', 'max:255'],
                 'username' => ['required', 'string', 'min:3', 'max:255', 'regex:/^[\w\s-]+$/'],
                 'password' => ['required', 'string', Password::defaults()],
             ]);
