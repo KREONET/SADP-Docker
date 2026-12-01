@@ -8,7 +8,7 @@ it('includes a HashiCorp Vault one-click service template', function () {
     $compose = file_get_contents($templatePath);
 
     expect($compose)
-        ->toContain('hashicorp/vault:${VAULT_VERSION:-latest}')
+        ->toContain('hashicorp/vault:${VAULT_VERSION:-2.2.2}')
         ->toContain('SERVICE_URL_VAULT_8200')
         ->toContain('VAULT_API_ADDR=${SERVICE_URL_VAULT_8200}')
         ->toContain('"disable_mlock":true')
@@ -30,7 +30,7 @@ it('includes a HashiCorp Vault one-click service template', function () {
         $generatedCompose = base64_decode($templates['vault']['compose'], strict: true);
 
         expect($generatedCompose)
-            ->toContain('hashicorp/vault:${VAULT_VERSION:-latest}')
+            ->toContain('hashicorp/vault:${VAULT_VERSION:-2.2.2}')
             ->toContain($templateFile === 'service-templates.json'
                 ? 'VAULT_API_ADDR=${SERVICE_FQDN_VAULT_8200}'
                 : 'VAULT_API_ADDR=${SERVICE_URL_VAULT_8200}');

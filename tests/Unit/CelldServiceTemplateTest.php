@@ -4,12 +4,12 @@ it('includes a celld one-click service template', function () {
     $compose = file_get_contents(__DIR__.'/../../templates/compose/celld.yaml');
 
     expect($compose)
-        ->toContain('ghcr.io/denoland/celld:${CELLD_VERSION:-latest}')
+        ->toContain('ghcr.io/denoland/celld:${CELLD_VERSION:-v0.6.3}')
         ->toContain('SERVICE_URL_CELLD_8080')
         ->toContain('CELLD_BUCKET=${CELLD_BUCKET:?}')
         ->toContain('S3_ENDPOINT=${S3_ENDPOINT:-}')
         ->toContain('CELLD_ADDR=0.0.0.0:8080')
-        ->toContain('CELLD_ADVERTISE=celld:8080')
+        ->toContain('CELLD_ADVERTISE=celld:8081')
         ->toContain('celld-data:/var/lib/celld');
 
     foreach (['service-templates.json', 'service-templates-latest.json'] as $templateFile) {
@@ -27,7 +27,7 @@ it('includes a celld one-click service template', function () {
         $generatedCompose = base64_decode($templates['celld']['compose'], strict: true);
 
         expect($generatedCompose)
-            ->toContain('ghcr.io/denoland/celld:${CELLD_VERSION:-latest}')
+            ->toContain('ghcr.io/denoland/celld:${CELLD_VERSION:-v0.6.3}')
             ->toContain('CELLD_BUCKET=${CELLD_BUCKET:?}');
     }
 });

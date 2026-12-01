@@ -26,6 +26,8 @@ beforeEach(function () {
     $this->team = Team::factory()->create();
     $this->user = User::factory()->create();
     $this->team->members()->attach($this->user->id, ['role' => 'owner']);
+    // SADP-Docker: only platform administrators manage servers (ServerPolicy).
+    makePlatformAdmin($this->user);
     session(['currentTeam' => $this->team]);
 
     $this->server = Server::factory()->create(['team_id' => $this->team->id, 'ip' => '10.0.0.5']);
