@@ -7,8 +7,8 @@ it('allows Coolify enough time to start before counting healthcheck failures', f
 
     expect($compose['services']['coolify']['healthcheck'])
         ->start_period->toBe('1m')
-        ->interval->toBe('5s')
-        ->retries->toBe(24);
+        ->interval->toBe('10s')
+        ->retries->toBe(12);
 })->with([
     'stable' => 'docker-compose.prod.yml',
 ]);

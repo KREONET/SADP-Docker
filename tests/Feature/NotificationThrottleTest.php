@@ -18,6 +18,11 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Server::flushIdentityMap();
     $this->team = Team::factory()->create();
+    $this->team->discordNotificationSettings()->update([
+        'discord_enabled' => true,
+        'server_disk_usage_discord_notifications' => true,
+        'server_unreachable_discord_notifications' => true,
+    ]);
     $this->server = Server::factory()->create(['team_id' => $this->team->id]);
 });
 
