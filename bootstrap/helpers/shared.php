@@ -41,14 +41,14 @@ use App\Models\StandaloneSqlite;
 use App\Models\SwarmDocker;
 use App\Models\Team;
 use App\Models\User;
-use App\Support\ErrorExposure;
-use App\Support\Reauthentication;
 use App\Services\Dns\CloudflareDnsProvider;
 use App\Services\Dns\DnsRecord;
 use App\Services\Dns\DnsResolver;
 use App\Services\Dns\ServerDnsAddresses;
 use App\Services\Security\SensitiveDataRedactor;
 use App\Support\DnsRecordHints;
+use App\Support\ErrorExposure;
+use App\Support\Reauthentication;
 use Carbon\CarbonImmutable;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Illuminate\Database\Eloquent\Model;
@@ -1730,7 +1730,7 @@ function service_templates_cdn_url(): ?string
 
     return match (true) {
         isDev() => null,
-        preg_match('/^\d+\.\d+\.\d+$/', $version) === 1 => $url,
+        preg_match('/^\d+\.\d+\.\d+(?:-sadp)?$/', $version) === 1 => $url,
         preg_match('/^\d+\.\d+\.\d+-(beta|rc)\.\d+$/', $version) === 1 => dirname($url).'/preview/'.basename($url),
         preg_match('/^\d+\.\d+\.\d+-(alpha\.\d+|(alpha|beta|rc)\.\d+\.\d{8}\.\d+)$/', $version) === 1 => dirname($url).'/nightly/'.basename($url),
         default => null,

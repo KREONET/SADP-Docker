@@ -155,7 +155,7 @@ describe('Traefik HSTS labels', function () {
             ->toContain('traefik.http.middlewares.coolify-hsts.headers.stsSeconds=31536000')
             ->toContain('traefik.http.middlewares.coolify-hsts.headers.stsIncludeSubdomains=true')
             ->toContain('traefik.http.middlewares.coolify-hsts.headers.stsPreload=false')
-            ->and(routerMiddlewares($labels, 'https-0-appuuid'))->toBe(['coolify-hsts', 'gzip-sse'])
+            ->and(routerMiddlewares($labels, 'https-0-appuuid'))->toBe(['coolify-hsts', 'gzip-no-media'])
             ->and(routerMiddlewares($labels, 'http-0-appuuid'))->not->toContain('coolify-hsts');
     })->with([
         'force HTTPS on' => [true],
@@ -192,7 +192,7 @@ describe('Traefik HSTS labels', function () {
         )->values()->all();
 
         expect(routerMiddlewares($labels, 'https-0-appuuid'))
-            ->toBe(['internal-only-appuuid', 'coolify-hsts', 'https-0-appuuid-stripprefix', 'gzip-sse']);
+            ->toBe(['internal-only-appuuid', 'coolify-hsts', 'https-0-appuuid-stripprefix', 'gzip-no-media']);
     });
 
     it('does not duplicate the HSTS middleware taken from service labels', function () {
@@ -203,7 +203,7 @@ describe('Traefik HSTS labels', function () {
             serviceLabels: collect(['traefik.http.middlewares.coolify-hsts.headers.stsSeconds=31536000']),
         )->values()->all();
 
-        expect(routerMiddlewares($labels, 'https-0-appuuid'))->toBe(['coolify-hsts', 'gzip-sse']);
+        expect(routerMiddlewares($labels, 'https-0-appuuid'))->toBe(['coolify-hsts', 'gzip-no-media']);
     });
 
     it('reads the HSTS max-age from the security configuration', function () {

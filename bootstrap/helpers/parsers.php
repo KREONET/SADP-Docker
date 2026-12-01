@@ -426,11 +426,11 @@ function keepSavedComposeBindSource(Stringable $source, ?string $volume, Stringa
 }
 
 /**
- * The name of the Docker volume that v4.7.6 and older gave a short-syntax volume with a variable, such as
- * `${DATA}/config:/config` or `${DATA:-name}:/data`. Those versions ignored the values of the resource, so the
- * source was a volume name. Null when the source without those values is a host path.
+ * The purpose used in the saved Docker volume name for a short-syntax volume with a variable, such as
+ * `${DATA}/config:/config` or `${DATA:-name}:/data`. Versions through v4.7.6 ignored the resource variable values
+ * and treated the source as a volume name. Null when the source without those values is a host path.
  */
-function composeShortVolumeSavedName(string $volume, string $uuid): ?string
+function composeShortVolumePurpose(string $volume): ?string
 {
     if (! str_contains($volume, '${')) {
         return null;
@@ -444,7 +444,7 @@ function composeShortVolumeSavedName(string $volume, string $uuid): ?string
         return null;
     }
 
-    return "{$uuid}_".Str::slug($source, '-');
+    return PersistentVolumeName::purposeSlug((string) $source);
 }
 
 /**
@@ -475,8 +475,12 @@ function composeShortVolumeVariableHostPath(string $volume, array $variables): ?
  */
 function keepSavedComposeNamedVolume(string $volume, string $uuid, array $variables, Application|ServiceApplication|ServiceDatabase $owner, Application|Service $resource): bool
 {
-    $name = composeShortVolumeSavedName($volume, $uuid);
-    if ($name === null || ! $owner->persistentStorages()->where('name', $name)->exists()) {
+    $purpose = composeShortVolumePurpose($volume);
+    if ($purpose === null) {
+        return false;
+    }
+    $name = PersistentVolumeName::findComposeVolume($owner->persistentStorages()->pluck('name'), $purpose, $uuid, includePreviews: false);
+    if ($name === null) {
         return false;
     }
     $hostPath = composeShortVolumeVariableHostPath($volume, $variables);

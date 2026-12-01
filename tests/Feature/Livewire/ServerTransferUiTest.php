@@ -235,7 +235,14 @@ test('deleting a transferred server deletes its resources from this instance onl
     Process::fake();
     DeleteServer::run($this->server->id, removeResourcesFromServer: true);
 
-    Process::assertNothingRan();
+    // Forgetting the archived host key closes the local SSH control socket.
+    $socket = escapeshellarg('/var/www/html/storage/app/ssh/mux/mux_'.$this->server->uuid);
+    $destination = escapeshellarg($this->server->user).'@'.escapeshellarg($this->server->ip);
+    $localCommands = [
+        "ssh -F /dev/null -O check -o ControlPath={$socket} -- {$destination}",
+        "ssh -F /dev/null -O stop -o ControlPath={$socket} -- {$destination}",
+    ];
+    Process::assertDidntRun(fn ($process) => ! in_array($process->command, $localCommands, true));
     expect(Application::withTrashed()->find($application->id))->toBeNull()
         ->and(Server::withTrashed()->find($this->server->id))->toBeNull();
 });

@@ -243,9 +243,13 @@ test('another team cannot open or change the canvas of a scope it does not own',
     sharedVariableCanvasAs($this, $this->admin, $otherTeam)
         ->postJson('/canvas/api/shared-variables/team/canvas/links', ['source' => 'variable:'.$this->token->id, 'target' => $this->storefront->uuid])
         ->assertStatus(422);
-    sharedVariableCanvasAs($this, $this->admin, $otherTeam)
-        ->get(route('shared-variables.project.canvas', ['project_uuid' => $this->project->uuid]))
-        ->assertNotFound();
+    $url = route('shared-variables.project.canvas', ['project_uuid' => $this->project->uuid]);
+    sharedVariableCanvasAs($this, $this->admin, $otherTeam)->get($url)->assertOk();
+    expect(currentTeam()->id)->toBe($this->team->id);
+
+    $outsider = User::factory()->create();
+    $otherTeam->members()->attach($outsider->id, ['role' => 'owner']);
+    sharedVariableCanvasAs($this, $outsider, $otherTeam)->get($url)->assertNotFound();
 
     expect(sharedVariableCanvasEnvs($this->storefront)->exists())->toBeFalse();
 });

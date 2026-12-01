@@ -53,13 +53,14 @@ it('keeps a top-level volume without options that only a service from extends mo
 
     applicationParser($application);
 
-    $uuid = $application->uuid;
+    $volumeName = $application->persistentStorages()->where('mount_path', '/data')->sole()->name;
     $compose = Yaml::parse($application->fresh()->docker_compose);
     expect($compose['services']['app']['extends'])->toBe(['file' => 'shared.yaml', 'service' => 'app'])
         ->and($compose['volumes'])->toHaveKey('app-data')
         ->and($compose['volumes']['app-data'])->toBeEmpty()
-        ->and($compose['services']['web']['volumes'])->toBe(["{$uuid}_web-data:/data"])
-        ->and($compose['volumes']["{$uuid}_web-data"]['name'])->toBe("{$uuid}_web-data");
+        ->and($volumeName)->toEndWith('_web-data')
+        ->and($compose['services']['web']['volumes'])->toBe(["{$volumeName}:/data"])
+        ->and($compose['volumes'][$volumeName]['name'])->toBe($volumeName);
 })->with([
     'no value' => [''],
     'empty map' => [' {}'],

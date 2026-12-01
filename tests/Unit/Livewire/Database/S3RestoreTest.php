@@ -11,6 +11,7 @@ function importFormWithResource(string $modelClass): ImportForm
 
     $database = Mockery::mock($modelClass);
     $database->shouldReceive('getMorphClass')->andReturn($modelClass);
+    $database->allows('getAttribute')->with('image')->andReturn('postgres:16');
     $component->resource = $database;
 
     return $component;

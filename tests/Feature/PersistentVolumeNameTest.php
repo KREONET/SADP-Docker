@@ -76,6 +76,7 @@ describe('generated names', function () {
 
         expect(PersistentVolumeName::findComposeVolume(["{$uuid}_app-data"], 'app-data', $uuid))->toBe("{$uuid}_app-data")
             ->and(PersistentVolumeName::findComposeVolume([$generated.'-pr-3'], 'app-data', $uuid))->toBe($generated)
+            ->and(PersistentVolumeName::findComposeVolume([$generated.'-pr-3'], 'app-data', $uuid, includePreviews: false))->toBeNull()
             ->and(PersistentVolumeName::findComposeVolume([$generated], 'uploads', $uuid))->toBeNull()
             ->and(PersistentVolumeName::findComposeVolume(["{$uuid}-my_app-data"], 'app-data', $uuid))->toBeNull();
     });

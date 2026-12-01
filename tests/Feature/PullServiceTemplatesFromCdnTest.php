@@ -175,6 +175,7 @@ it('takes the service templates of the channel of the running version', function
 
     expect(service_templates_cdn_url())->toBe($url);
 })->with([
+    'SADP-Docker stable' => ['4.7.10-sadp', 'https://cdn.coollabs.io/coolify/service-templates-latest.json'],
     'stable' => ['4.7.5', 'https://cdn.coollabs.io/coolify/service-templates-latest.json'],
     'beta' => ['4.8.0-beta.1', 'https://cdn.coollabs.io/coolify/preview/service-templates-latest.json'],
     'release candidate' => ['4.8.0-rc.2', 'https://cdn.coollabs.io/coolify/preview/service-templates-latest.json'],

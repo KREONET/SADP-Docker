@@ -13,7 +13,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     InstanceSettings::forceCreate(['id' => 0]);
-    $this->team = Team::factory()->create(['show_boarding' => false]);
+    $this->team = Team::factory()->create(['name' => 'Two Factor Team', 'show_boarding' => false]);
 });
 
 function twoFactorTeamUser(Team $team, string $role = 'member', bool $twoFactorEnabled = false): User

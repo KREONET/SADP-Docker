@@ -209,13 +209,16 @@ it('does not open a deployment of another team', function () {
         ->assertDontSee('other team log');
 });
 
-it('loads only the commit of the last successful deployment for the application heading', function () {
+it('loads the commit for the application heading and only the snapshot for its restart plan', function () {
     ($this->createDeployment)('heading-deployment', '2026-10-01 10:00:00', ['commit_message' => 'Heading commit']);
     ($this->recordDeploymentQueries)();
 
     Livewire::test(Heading::class, ['application' => $this->application])
         ->assertSet('lastDeploymentInfo', 'abcdef1... Heading commit');
 
+    [$snapshotQueries, $this->deploymentQueries] = $this->deploymentQueries->partition(fn (string $sql) => str_contains($sql, 'configuration_snapshot'));
+    expect($snapshotQueries)->toHaveCount(1)
+        ->and($snapshotQueries->first())->toStartWith('select "configuration_snapshot" from');
     ($this->assertNoPayloadQueries)();
 });
 

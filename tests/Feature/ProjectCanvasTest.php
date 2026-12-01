@@ -113,17 +113,22 @@ test('members see the project canvases but cannot edit them', function () {
 
 test('the project canvas is out of reach from another team', function () {
     $otherTeam = Team::factory()->create(['show_boarding' => false]);
-    $outsider = User::factory()->create();
-    $otherTeam->members()->attach($outsider->id, ['role' => 'owner']);
-    $this->team->members()->attach($outsider->id, ['role' => 'member']);
+    $member = User::factory()->create();
+    $otherTeam->members()->attach($member->id, ['role' => 'owner']);
+    $this->team->members()->attach($member->id, ['role' => 'member']);
 
-    // Session switched to the other team: this team's project is out of reach.
-    projectCanvasSession($this, $outsider, $otherTeam)
+    // Canvas API requests stay scoped to the team of the open canvas.
+    projectCanvasSession($this, $member, $otherTeam)
         ->getJson("/canvas/api/projects/{$this->project->uuid}/canvas")
         ->assertNotFound();
-    projectCanvasSession($this, $outsider, $otherTeam)
-        ->get(route('project.canvas', ['project_uuid' => $this->project->uuid]))
-        ->assertNotFound();
+
+    $url = route('project.canvas', ['project_uuid' => $this->project->uuid]);
+    projectCanvasSession($this, $member, $otherTeam)->get($url)->assertOk();
+    expect(currentTeam()->id)->toBe($this->team->id);
+
+    $outsider = User::factory()->create();
+    $otherTeam->members()->attach($outsider->id, ['role' => 'owner']);
+    projectCanvasSession($this, $outsider, $otherTeam)->get($url)->assertNotFound();
 });
 
 test('the project page reopens the canvas when the user left it on the canvas view', function () {

@@ -1784,7 +1784,7 @@ class Application extends BaseModel
 
     public function pendingDeploymentConfigurationDiff(): ConfigurationDiff
     {
-        $previousSnapshot = $this->get_last_successful_deployment()?->configuration_snapshot;
+        $previousSnapshot = $this->get_last_successful_deployment(['configuration_snapshot'])?->configuration_snapshot;
 
         if (! $previousSnapshot) {
             return ConfigurationDiff::legacy();

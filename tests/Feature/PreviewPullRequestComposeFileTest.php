@@ -55,6 +55,7 @@ beforeEach(function () {
 function pullRequestComposeJob(Application $application, ?string $checkoutOutput, array &$logEntries, array &$commands = [], ?ApplicationPreview $preview = null): ApplicationDeploymentJob
 {
     $queue = Mockery::mock(ApplicationDeploymentQueue::class);
+    $queue->allows('getAttribute')->with('triggered_by_user_id')->andReturn(null);
     $queue->shouldReceive('addLogEntry')->andReturnUsing(function (string $message, string $type = 'stdout', bool $hidden = false) use (&$logEntries) {
         $logEntries[] = [$message, $type, $hidden];
     });

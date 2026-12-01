@@ -184,23 +184,27 @@ test('members see the server canvas without server IPs and cannot edit it', func
 
 test('the server canvas never shows another team servers or resources', function () {
     $otherTeam = Team::factory()->create(['show_boarding' => false]);
-    $outsider = User::factory()->create();
-    $otherTeam->members()->attach($outsider->id, ['role' => 'owner']);
-    $this->team->members()->attach($outsider->id, ['role' => 'member']);
+    $member = User::factory()->create();
+    $otherTeam->members()->attach($member->id, ['role' => 'owner']);
+    $this->team->members()->attach($member->id, ['role' => 'member']);
     serverCanvasApp($this->environment, $this->web, 'storefront');
 
-    // Session switched to the other team: this team's server is out of reach.
-    serverCanvasSession($this, $outsider, $otherTeam)
+    // The canvas API stays scoped to the selected team.
+    serverCanvasSession($this, $member, $otherTeam)
         ->getJson("/canvas/api/servers/{$this->web->uuid}/canvas")
         ->assertNotFound();
-    $all = serverCanvasSession($this, $outsider, $otherTeam)
+    $all = serverCanvasSession($this, $member, $otherTeam)
         ->getJson('/canvas/api/servers/canvas')
         ->assertOk();
     expect($all->json('zones'))->toBe([])->and($all->json('nodes'))->toBe([]);
 
-    serverCanvasSession($this, $outsider, $otherTeam)
-        ->get(route('server.canvas', ['server_uuid' => $this->web->uuid]))
-        ->assertNotFound();
+    $url = route('server.canvas', ['server_uuid' => $this->web->uuid]);
+    serverCanvasSession($this, $member, $otherTeam)->get($url)->assertOk();
+    expect(currentTeam()->id)->toBe($this->team->id);
+
+    $outsider = User::factory()->create();
+    $otherTeam->members()->attach($outsider->id, ['role' => 'owner']);
+    serverCanvasSession($this, $outsider, $otherTeam)->get($url)->assertNotFound();
 });
 
 test('the canvas pages open for team members', function () {

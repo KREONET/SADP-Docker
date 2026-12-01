@@ -371,13 +371,17 @@ test('the Compose deployment validates the repository file before any command us
     $lines = array_slice(file($method->getFileName()), $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1);
     $body = implode('', $lines);
 
+    $sync = new ReflectionMethod(ApplicationDeploymentJob::class, 'syncPreservedStorageTypesWithRepository');
+    $syncBody = implode('', array_slice(file($sync->getFileName()), $sync->getStartLine() - 1, $sync->getEndLine() - $sync->getStartLine() + 1));
+
     $loadPosition = strpos($body, '$this->loadComposeFileForDeployment();');
     expect($loadPosition)->not->toBeFalse()
         ->and($body)->not->toContain('$this->application->loadComposeFile(')
         ->and($loadPosition)->toBeLessThan(strpos($body, '$this->application->oldRawParser()'))
         ->and($loadPosition)->toBeLessThan(strpos($body, '$this->parseComposeFileForDeployment()'))
         ->and($loadPosition)->toBeLessThan(strpos($body, "'input' =>"))
-        ->and($body)->toContain('"stat -c \'%F\' ".escapeshellarg($realPathInGit)');
+        ->and($loadPosition)->toBeLessThan(strpos($body, '$this->syncPreservedStorageTypesWithRepository()'))
+        ->and($syncBody)->toContain('"stat -c \'%F\' ".escapeshellarg($realPathInGit)');
 });
 
 test('loading a Compose file with a variable service network saves it', function () {

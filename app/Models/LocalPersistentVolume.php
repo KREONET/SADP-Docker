@@ -272,7 +272,8 @@ class LocalPersistentVolume extends BaseModel
 
             foreach ($services as $service) {
                 foreach (data_get($service, 'volumes', []) as $volume) {
-                    if (! is_string($volume) || composeShortVolumeSavedName($volume, $parent->uuid) !== $this->name) {
+                    $purpose = is_string($volume) ? composeShortVolumePurpose($volume) : null;
+                    if ($purpose === null || PersistentVolumeName::findComposeVolume([$this->name], $purpose, $parent->uuid, includePreviews: false) === null) {
                         continue;
                     }
                     $hostPath = composeShortVolumeVariableHostPath($volume, composeVolumeSourceVariables($parent));
