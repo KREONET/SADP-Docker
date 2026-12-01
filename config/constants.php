@@ -9,8 +9,7 @@ $sshCommandTimeout = (int) env('SSH_COMMAND_TIMEOUT', 3600);
 return [
     'coolify' => [
         'version' => env('COOLIFY_VERSION') ?: $release['stable']['coolify'],
-        'helper_version' => $upstream['helper']['version'],
-        'railpack_version' => '0.43.0',
+        'helper_version' => current($upstream['helper'])['version'],
         'self_hosted' => env('SELF_HOSTED', true),
         'base_config_path' => env('BASE_CONFIG_PATH', '/data/coolify'),
         // Development only: Docker volumes that the testing-host server mounts at /data/coolify and /data/coolify/backups.
@@ -79,6 +78,7 @@ return [
 
     'seeder' => [
         'is_seeder_enabled' => env('SEEDER_ENABLED', true),
+        'is_root_user_predefined' => env('ROOT_USER_EMAIL') && env('ROOT_USER_PASSWORD'),
     ],
 
     'horizon' => [
@@ -97,7 +97,7 @@ return [
             'syft' => ['repo' => 'anchore/syft', 'version' => '1.55.0', 'digest' => 'sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a'],
             'grype' => ['repo' => 'anchore/grype', 'version' => '0.121.0', 'digest' => 'sha256:621d56d1d68106b787022c81546f7e0a36202a25d1239f0c20195fab8c16f7ea'],
             'regctl' => ['repo' => 'regclient/regctl', 'version' => '0.11.7', 'digest' => 'sha256:45b57933c2b67bb1e280b4baaa220ef1ab212c81268ab19589fa1e83719c7c82'],
-            'init' => ['repo' => 'alpine', 'version' => '3.22.7', 'digest' => 'sha256:2e0b81d60597f449baa56dc25d355367869d2dca4cd57e866f1e2b52af3eb55f'],
+            'init' => ['repo' => 'alpine', 'version' => '3.22.8', 'digest' => 'sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f'],
         ],
     ],
 
@@ -114,6 +114,8 @@ return [
         'server_interval' => 20,
         'command_timeout' => $sshCommandTimeout > 0 ? $sshCommandTimeout : 3600,
         'max_retries' => env('SSH_MAX_RETRIES', 3),
+        // Attempts in total when sshd closes the connection before the key exchange (kex_exchange_identification). With the default delays, about 30s.
+        'handshake_max_retries' => env('SSH_HANDSHAKE_MAX_RETRIES', 5),
         'retry_base_delay' => env('SSH_RETRY_BASE_DELAY', 2), // seconds
         'retry_max_delay' => env('SSH_RETRY_MAX_DELAY', 30), // seconds
         'retry_multiplier' => env('SSH_RETRY_MULTIPLIER', 2),

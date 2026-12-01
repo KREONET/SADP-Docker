@@ -40,9 +40,12 @@ class Domains extends Component
 
     /** Domains arrive through the server's Cloudflare Tunnel instead of the public IP. */
     public bool $isCloudflareTunnelEnabled = false;
+
     public bool $isPermanentRedirectEnabled = false;
+
     /** The proxy that receives this application's traffic runs a Cloudflare Tunnel. */
     public bool $cloudflareTunnelAvailable = false;
+
     /**
      * Per compose-service www/non-www redirect direction.
      * Keys are wire-safe (dots encoded) — use serviceRedirectWireKey().
@@ -747,9 +750,9 @@ class Domains extends Component
         $this->authorize('update', $this->application);
     }
 
-    protected function usesInstanceNetworkAddressesForDnsHints(): bool
+    protected function dnsTargetServer(): ?Server
     {
-        return $this->application->destination?->server?->id === 0;
+        return $this->application->destination?->server;
     }
 
     public function checkAllDns(): void

@@ -113,11 +113,11 @@
                         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                             <x-forms.listbox id="scannerSyftTimeout" label="{{ __('Syft time limit') }}" onChange="$commit"
                                 :disabled="$cannotUpdate"
-                                :helper="__('Time to list the packages of one image. Large images need more time.')"
+                                :helper="__('Time to export one local image from Docker, and time to list its packages. Large images and slow disks need more time.')"
                                 :options="$timeoutOptions" />
                             <x-forms.listbox id="scannerGrypeTimeout" label="{{ __('Grype time limit') }}" onChange="$commit"
                                 :disabled="$cannotUpdate"
-                                :helper="__('Time to match the packages of one image with the vulnerability database.')"
+                                :helper="__('Time to check the vulnerability database, and time to match the packages of one image with it. Slow disks need more time.')"
                                 :options="$timeoutOptions" />
                             <x-forms.listbox id="scannerCpus" label="{{ __('Scanner CPU limit') }}" onChange="$commit"
                                 :disabled="$cannotUpdate"

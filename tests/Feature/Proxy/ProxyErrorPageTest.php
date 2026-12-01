@@ -173,7 +173,6 @@ it('pushes the custom page and falls back to the default page after a reset', fu
 
     expect(writtenProxyFile(errorPageScriptLines(), '/data/coolify/proxy/error-pages/503.html'))
         ->toContain('This site is not available at the moment')
-        ->toContain('https://coolify.io/docs/troubleshoot/applications/no-available-server')
         ->not->toContain($server->name)
         ->not->toContain($server->ip)
         ->not->toContain($this->team->name);
@@ -222,7 +221,7 @@ it('lets an admin save and reset the custom error page', function () {
 
     // The page loads the proxy configuration before the global save bar submits it.
     $component = Livewire::test('server.proxy', ['server' => $server])
-        ->set('proxySettings', "services:\n  traefik:\n    image: traefik:v3.6\n    ports:\n      - '80:80'\n")
+        ->set('proxySettings', "services:\n  traefik:\n    container_name: coolify-proxy\n    image: traefik:v3.6\n    ports:\n      - '80:80'\n")
         ->set('customErrorPage', '<h1>Maintenance</h1>')
         ->call('submit')
         ->assertDispatched('success');

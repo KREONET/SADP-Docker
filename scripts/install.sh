@@ -558,10 +558,29 @@ if [ "$OS_TYPE" = "zorin" ]; then
     OS_TYPE="ubuntu"
 fi
 
+# Arch based distributions (Garuda, Manjaro, EndeavourOS, CachyOS, ...) list arch in ID_LIKE
+is_arch_based() {
+    local id_like
+    id_like=$(. "$1" && echo "${ID_LIKE:-}")
+    case " $id_like " in
+    *" arch "*) return 0 ;;
+    *) return 1 ;;
+    esac
+}
+
+if is_arch_based /etc/os-release; then
+    OS_TYPE="arch"
+fi
+
 if [ "$OS_TYPE" = "arch" ] || [ "$OS_TYPE" = "archarm" ]; then
     OS_VERSION="rolling"
 else
     OS_VERSION=$(grep -w "VERSION_ID" /etc/os-release | cut -d "=" -f 2 | tr -d '"')
+fi
+
+if [ "$OS_TYPE" = 'amzn' ] && [ "$OS_VERSION" = '2' ]; then
+    echo "Amazon Linux 2 reached its end of life and is not supported. Use Amazon Linux 2023."
+    exit 1
 fi
 
 # Install xargs on Amazon Linux 2023 - lol
@@ -989,6 +1008,22 @@ update_env_var() {
     fi
 }
 
+# Sets the value of a variable, also when it has a value already.
+# Used for values that the user gives explicitly, so that a new run of the installer can correct them.
+set_env_var() {
+    local key="$1"
+    local value="$2"
+
+    if grep -q "^${key}=" "$ENV_FILE"; then
+        # awk reads the value from the environment, so characters such as | & \ in it stay literal
+        KEY="$key" VALUE="$value" awk '!done && index($0, ENVIRON["KEY"] "=") == 1 { $0 = ENVIRON["KEY"] "=" ENVIRON["VALUE"]; done = 1 } { print }' "$ENV_FILE" >"$ENV_FILE.tmp" && mv "$ENV_FILE.tmp" "$ENV_FILE"
+        echo " - Set value of ${key}"
+    else
+        printf '%s=%s\n' "$key" "$value" >>"$ENV_FILE"
+        echo " - Added ${key} and its value as the variable was missing"
+    fi
+}
+
 # Quote a user-supplied value so that Docker Compose and phpdotenv both read it back unchanged
 # (spaces, #, $ and quotes otherwise break parsing or change the value).
 quote_env_value() {
@@ -1026,11 +1061,11 @@ fi
 if [ -n "$ROOT_USER_EMAIL" ] && { [ -n "$ROOT_USER_PASSWORD" ] || grep -q '^ROOT_USER_PASSWORD=.' "$ENV_FILE"; }; then
     echo " - Setting predefined root user credentials from environment"
     if [ -n "$ROOT_USERNAME" ]; then
-        update_env_var "ROOT_USERNAME" "$(quote_env_value "$ROOT_USERNAME")"
+        set_env_var "ROOT_USERNAME" "$(quote_env_value "$ROOT_USERNAME")"
     fi
-    update_env_var "ROOT_USER_EMAIL" "$(quote_env_value "$ROOT_USER_EMAIL")"
+    set_env_var "ROOT_USER_EMAIL" "$(quote_env_value "$ROOT_USER_EMAIL")"
     if [ -n "$ROOT_USER_PASSWORD" ]; then
-        update_env_var "ROOT_USER_PASSWORD" "$(quote_env_value "$ROOT_USER_PASSWORD")"
+        set_env_var "ROOT_USER_PASSWORD" "$(quote_env_value "$ROOT_USER_PASSWORD")"
     fi
 elif [ -n "$ROOT_USERNAME" ] || [ -n "$ROOT_USER_EMAIL" ] || [ -n "$ROOT_USER_PASSWORD" ]; then
     warn "Predefined root user skipped: set both ROOT_USER_EMAIL and ROOT_USER_PASSWORD."
@@ -1044,17 +1079,6 @@ fi
 if [ "$AUTOUPDATE" = "false" ]; then
     update_env_var "AUTOUPDATE" "false"
 fi
-
-set_env_var() {
-    local key="$1"
-    local value="$2"
-
-    if grep -q "^${key}=" "$ENV_FILE"; then
-        sed -i "s|^${key}=.*|${key}=${value}|" "$ENV_FILE"
-    else
-        printf '%s=%s\n' "$key" "$value" >>"$ENV_FILE"
-    fi
-}
 
 # Direct ports (8000, 6001, 6002) use loopback unless an operator specifies an address.
 for BIND_VAR in COOLIFY_BIND_ADDRESS COOLIFY_REALTIME_BIND_ADDRESS; do
@@ -1230,6 +1254,19 @@ remove_root_password_from_env() {
     done
 }
 
+# The seeder skips a root user that exists already. If it cannot create one (for example, the password
+# is too weak), it prints the reasons, which otherwise are only in the logs of the coolify container.
+ROOT_USER_ERRORS=""
+if [ -n "$ROOT_USER_EMAIL" ] && [ -n "$ROOT_USER_PASSWORD" ]; then
+    ROOT_USER_SEEDER_OUTPUT=$(docker exec coolify php artisan db:seed --class=RootUserSeeder --force 2>&1 || true)
+    echo "$ROOT_USER_SEEDER_OUTPUT"
+    if ! printf '%s\n' "$ROOT_USER_SEEDER_OUTPUT" | grep -qE "Root user created successfully|Root user already exists"; then
+        ROOT_USER_ERRORS=$(printf '%s\n' "$ROOT_USER_SEEDER_OUTPUT" | sed -n 's/^[[:space:]]*→[[:space:]]*//p')
+        [ -n "$ROOT_USER_ERRORS" ] || ROOT_USER_ERRORS=$(printf '%s\n' "$ROOT_USER_SEEDER_OUTPUT" | sed -n 's/^[[:space:]]*ERROR[[:space:]]*//p')
+        [ -n "$ROOT_USER_ERRORS" ] || ROOT_USER_ERRORS="Unknown reason. Check: docker logs coolify"
+    fi
+fi
+
 if grep -q '^ROOT_USER_PASSWORD=.' "$ENV_FILE"; then
     ROOT_USER_CREATED=false
     for _ in $(seq 1 15); do
@@ -1330,6 +1367,14 @@ if [ "$INTERNAL_SIGNUP" = "false" ]; then
     printf '  %s  (Connect OIDC: sign in as root, then enable OIDC in Settings → OAuth.)%s\n' "$C_DIM" "$C_RESET" >&3
 fi
 
+if [ -n "$ROOT_USER_ERRORS" ]; then
+    printf '\n  %s! The predefined root user was not created:%s\n' "$C_YELLOW" "$C_RESET" >&3
+    while IFS= read -r ROOT_USER_ERROR; do
+        printf '    %s- %s%s\n' "$C_YELLOW" "$ROOT_USER_ERROR" "$C_RESET" >&3
+    done <<<"$ROOT_USER_ERRORS"
+    printf '  %sRun the installer again with corrected ROOT_USER_* values. Registration in the browser stays closed while they are set.%s\n' "$C_YELLOW" "$C_RESET" >&3
+    printf '  %sRequirements: https://coolify.io/docs/start-with-self-hosted#_1-root-user%s\n' "$C_YELLOW" "$C_RESET" >&3
+fi
 if [ "$IS_COOLIFY_VOLUME_EXISTS" -eq 0 ] && { [ -z "$ROOT_USER_EMAIL" ] || [ -z "$ROOT_USER_PASSWORD" ]; }; then
     printf '\n  %s! Create the root account within 10 minutes. If the time ends, run %sdocker restart coolify%s%s and try again.%s\n' "$C_YELLOW" "$C_BOLD" "$C_RESET" "$C_YELLOW" "$C_RESET" >&3
 fi

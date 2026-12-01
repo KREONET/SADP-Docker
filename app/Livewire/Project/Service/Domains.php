@@ -52,10 +52,13 @@ class Domains extends Component
      * @var array<int, bool>
      */
     public array $cloudflareTunnelRoutes = [];
+
     /** @var array<int|string, bool> */
     public array $permanentRedirects = [];
+
     /** The proxy that receives this service's traffic runs a Cloudflare Tunnel. */
     public bool $cloudflareTunnelAvailable = false;
+
     /** Service application id when a pending domain conflict belongs to setServiceRedirect. */
     public ?int $pendingRedirectServiceApplicationId = null;
 
@@ -566,9 +569,9 @@ class Domains extends Component
         $this->authorize('update', $this->service);
     }
 
-    protected function usesInstanceNetworkAddressesForDnsHints(): bool
+    protected function dnsTargetServer(): ?Server
     {
-        return $this->service->server?->id === 0;
+        return $this->service->server;
     }
 
     public function checkAllDns(): void
