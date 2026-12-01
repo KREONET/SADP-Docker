@@ -4,6 +4,7 @@ use App\Exceptions\DeploymentException;
 use App\Jobs\ApplicationDeploymentJob;
 use App\Models\Application;
 use App\Models\ApplicationDeploymentQueue;
+use App\Models\InstanceSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -38,6 +39,9 @@ class CommitMessageDeploymentJob extends ApplicationDeploymentJob
 }
 
 beforeEach(function () {
+    // SADP-Docker runs the Trivy package scan after the clone, which reads the instance settings.
+    InstanceSettings::forceCreate(['id' => 0]);
+
     $application = Mockery::mock(Application::class)->makePartial();
     $application->shouldReceive('generateGitImportCommands')->andReturn([
         'commands' => "docker exec deploy-uuid bash -c 'git clone repo /artifacts/deploy-uuid'",
