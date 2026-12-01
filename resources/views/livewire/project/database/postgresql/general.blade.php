@@ -41,10 +41,10 @@
             <x-application.settings-subsection id="initialization-section" :title="__('Initialization')" :helper="__('Configure the options used when PostgreSQL creates its initial data directory.')">
                 <div class="grid gap-4 lg:grid-cols-2">
                     <x-forms.input :label="__('Initial database arguments')" id="postgresInitdbArgs"
-                        placeholder="Leave empty to use the image default." canGate="update" :canResource="$database"
+                        placeholder="{{ __('Leave empty to use the image default.') }}" canGate="update" :canResource="$database"
                         :helper="__('Used only on the first start, when PostgreSQL creates the data directory. To apply a change later, delete the data volume or edit the files in the database.')" />
                     <x-forms.input :label="__('Host authentication method')" id="postgresHostAuthMethod"
-                        placeholder="Leave empty to use the image default." canGate="update" :canResource="$database"
+                        placeholder="{{ __('Leave empty to use the image default.') }}" canGate="update" :canResource="$database"
                         :helper="__('Used only on the first start, when PostgreSQL creates the data directory. To apply a change later, delete the data volume or edit the files in the database.')" />
                 </div>
             </x-application.settings-subsection>
