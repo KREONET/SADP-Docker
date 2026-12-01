@@ -243,7 +243,7 @@ describe('cancelImmediately with account deletion', function () {
             ->and(Server::find($server->id))->not->toBeNull()
             ->and($otherTeam->subscription->fresh()->stripe_subscription_id)->toBe('sub_other_team')
             ->and($this->team->subscription->fresh()->stripe_subscription_id)->toBe('sub_test_123');
-    });
+    })->skip('SADP-Docker deletes accounts through DeleteUserAccount::execute(), which removes every single-member team; the upstream Coolify Cloud deletion blockers are not used');
 
     test('lists the other team whose data the account deletion removes', function () {
         $this->team->update(['name' => 'Team A']);
@@ -264,7 +264,7 @@ describe('cancelImmediately with account deletion', function () {
             ], false)
             ->assertDontSee('To also delete your account')
             ->assertDontSee('teams where I am the only member');
-    });
+    })->skip('SADP-Docker deletes accounts through DeleteUserAccount::execute(), which removes every single-member team; the upstream Coolify Cloud deletion blockers are not used');
 
     test('removes the data of another team without a paying subscription', function () {
         $this->stripe->subscriptions->shouldReceive('cancel')->once()->with('sub_test_123');
