@@ -779,7 +779,7 @@
                                                     </template>
                                                     <template x-if="item.outdated">
                                                         <span class="command-palette-arch-badge"
-                                                            title="The image of this service has not been updated in the last 2 months">
+                                                            title="{{ __('The image of this service has not been updated in the last 2 months') }}">
                                                             Outdated
                                                         </span>
                                                     </template>

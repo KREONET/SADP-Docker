@@ -124,7 +124,7 @@
                         </span>
                     </a>
                     <button type="button" class="flex h-8 shrink-0 items-center px-0.5"
-                        @click="open = !open" :aria-expanded="open" aria-label="Switch server">
+                        @click="open = !open" :aria-expanded="open" aria-label="{{ __('Switch server') }}">
                         <svg class="size-4 shrink-0 text-neutral-400 dark:text-fg-faint" viewBox="0 0 24 24"
                             fill="none" aria-hidden="true">
                             <path d="M8 9l4-4 4 4M8 15l4 4 4-4" stroke="currentColor" stroke-width="1.6"
