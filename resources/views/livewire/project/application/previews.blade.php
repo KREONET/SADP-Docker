@@ -223,13 +223,13 @@
                                     wire:click="deploy({{ (int) data_get($preview, 'pull_request_id') }})"
                                     @click="open = false" role="menuitem">
                                     <x-reicon :name="$previewIsStopped ? 'play-circle' : 'refresh'" class="size-3.5 shrink-0 opacity-70" />
-                                    {{ $previewIsStopped ? 'Deploy' : 'Redeploy' }}
+                                    {{ $previewIsStopped ? __('Deploy') : __('Redeploy') }}
                                 </button>
                                 <button type="button" class="listbox-option justify-start! gap-2.5!"
                                     wire:click="force_deploy_without_cache({{ (int) data_get($preview, 'pull_request_id') }})"
                                     @click="open = false" role="menuitem">
                                     <x-reicon name="refresh" class="size-3.5 shrink-0 opacity-70" />
-                                    {{ $previewIsStopped ? 'Deploy (without cache)' : 'Redeploy (without cache)' }}
+                                    {{ $previewIsStopped ? __('Deploy (without cache)') : __('Redeploy (without cache)') }}
                                 </button>
                                 @if (!$previewIsStopped || auth()->user()->can('delete', $application))
                                     <div class="my-1 border-t border-neutral-200 dark:border-white/[0.08]"></div>
