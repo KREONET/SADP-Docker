@@ -299,12 +299,12 @@
                                     <x-forms.listbox id="webhook_endpoint" :label="__('Instance endpoint')"
                                         :options="$endpointOptions" x-model="webhookEndpoint" />
                                     @if (!$this->hasPublicWebhookEndpoint())
-                                        <x-callout type="warning" title="No public endpoint" class="mt-2">
-                                            This instance has no domain and no public IP, so GitHub cannot send
-                                            webhooks to it. Set the <code>URL</code> or the
-                                            <code>Instance public IPv4</code> in
-                                            <a href="{{ route('settings.index') }}" class="font-medium underline">Settings</a>,
-                                            or use a custom endpoint.
+                                        <x-callout type="warning" :title="__('No public endpoint')" class="mt-2">
+                                            {!! __('This instance has no domain and no public IP, so GitHub cannot send webhooks to it. Set the :url or the :ipv4 in :settings, or use a custom endpoint.', [
+                                                'url' => '<code>'.e(__('URL')).'</code>',
+                                                'ipv4' => '<code>'.e(__('Instance public IPv4')).'</code>',
+                                                'settings' => '<a href="'.e(route('settings.index')).'" class="font-medium underline">'.e(__('Settings')).'</a>',
+                                            ]) !!}
                                         </x-callout>
                                     @endif
                                 </div>
