@@ -8,7 +8,7 @@ it('includes an Executor one-click service template', function () {
     $compose = file_get_contents($templatePath);
 
     expect($compose)
-        ->toContain('ghcr.io/rhyssullivan/executor-selfhost:${EXECUTOR_VERSION:-latest}')
+        ->toContain('ghcr.io/rhyssullivan/executor-selfhost:${EXECUTOR_VERSION:-1.6.10}')
         ->toContain('SERVICE_URL_EXECUTOR_4788')
         ->toContain('EXECUTOR_WEB_BASE_URL=${SERVICE_URL_EXECUTOR_4788}')
         ->toContain('executor-data:/data')
@@ -36,7 +36,7 @@ it('includes an Executor one-click service template', function () {
         $generatedCompose = base64_decode($templates['executor']['compose'], strict: true);
 
         expect($generatedCompose)
-            ->toContain('ghcr.io/rhyssullivan/executor-selfhost:${EXECUTOR_VERSION:-latest}')
+            ->toContain('ghcr.io/rhyssullivan/executor-selfhost:${EXECUTOR_VERSION:-1.6.10}')
             ->toContain('http://127.0.0.1:${process.env.PORT||4788}/api/health')
             ->toContain($templateFile === 'service-templates.json'
                 ? 'EXECUTOR_WEB_BASE_URL=${SERVICE_FQDN_EXECUTOR_4788}'

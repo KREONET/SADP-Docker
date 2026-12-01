@@ -32,6 +32,8 @@ beforeEach(function () {
 
     $user = User::factory()->create();
     $this->team->members()->attach($user->id, ['role' => 'admin']);
+    // SADP-Docker: only platform administrators manage servers and proxies (ServerPolicy).
+    makePlatformAdmin($user, 'admin');
     $this->actingAs($user);
     session(['currentTeam' => $this->team]);
 
