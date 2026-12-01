@@ -133,14 +133,17 @@ function fakeHostKeyFollowUpBuildServer(string $dockerConfig, ?callable $dockerR
 {
     $commands = new ArrayObject;
     Process::fake(function (PendingProcess $process) use ($commands, $dockerConfig, $dockerRun) {
-        $commands[] = $process->command;
-        if ($dockerRun && str_contains($process->command, 'docker run -d')) {
+        // Upstream v4.7.10 sends the remote script on stdin, not in the ssh command line.
+        $script = remoteProcessScript($process);
+        $command = $process->command.(is_array($script) ? ' '.implode(' ', $script) : ' '.$script);
+        $commands[] = $command;
+        if ($dockerRun && str_contains($command, 'docker run -d')) {
             return $dockerRun();
         }
-        if (str_contains($process->command, 'echo $HOME')) {
+        if (str_contains($command, 'echo $HOME')) {
             return Process::result(output: '/home/builder');
         }
-        if (str_contains($process->command, 'config.json && echo')) {
+        if (str_contains($command, 'config.json && echo')) {
             return Process::result(output: $dockerConfig);
         }
 
