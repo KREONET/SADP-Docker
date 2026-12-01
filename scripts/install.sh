@@ -1235,6 +1235,19 @@ if [ "$HEALTH" != "healthy" ]; then
     exit 1
 fi
 
+# The seeder skips a root user that exists already. If it cannot create one (for example, the password
+# is too weak), it prints the reasons, which otherwise are only in the logs of the coolify container.
+ROOT_USER_ERRORS=""
+if [ -n "$ROOT_USER_EMAIL" ] && [ -n "$ROOT_USER_PASSWORD" ]; then
+    ROOT_USER_SEEDER_OUTPUT=$(docker exec coolify php artisan db:seed --class=RootUserSeeder --force 2>&1 || true)
+    echo "$ROOT_USER_SEEDER_OUTPUT"
+    if ! printf '%s\n' "$ROOT_USER_SEEDER_OUTPUT" | grep -qE "Root user created successfully|Root user already exists"; then
+        ROOT_USER_ERRORS=$(printf '%s\n' "$ROOT_USER_SEEDER_OUTPUT" | sed -n 's/^[[:space:]]*→[[:space:]]*//p')
+        [ -n "$ROOT_USER_ERRORS" ] || ROOT_USER_ERRORS=$(printf '%s\n' "$ROOT_USER_SEEDER_OUTPUT" | sed -n 's/^[[:space:]]*ERROR[[:space:]]*//p')
+        [ -n "$ROOT_USER_ERRORS" ] || ROOT_USER_ERRORS="Unknown reason. Check: docker logs coolify"
+    fi
+fi
+
 # The root user is created from ROOT_USER_PASSWORD on the first start (RootUserSeeder reads it from the
 # container environment, which keeps it). Once the user exists, the plaintext password is not kept on disk.
 root_user_exists() {
@@ -1253,19 +1266,6 @@ remove_root_password_from_env() {
         fi
     done
 }
-
-# The seeder skips a root user that exists already. If it cannot create one (for example, the password
-# is too weak), it prints the reasons, which otherwise are only in the logs of the coolify container.
-ROOT_USER_ERRORS=""
-if [ -n "$ROOT_USER_EMAIL" ] && [ -n "$ROOT_USER_PASSWORD" ]; then
-    ROOT_USER_SEEDER_OUTPUT=$(docker exec coolify php artisan db:seed --class=RootUserSeeder --force 2>&1 || true)
-    echo "$ROOT_USER_SEEDER_OUTPUT"
-    if ! printf '%s\n' "$ROOT_USER_SEEDER_OUTPUT" | grep -qE "Root user created successfully|Root user already exists"; then
-        ROOT_USER_ERRORS=$(printf '%s\n' "$ROOT_USER_SEEDER_OUTPUT" | sed -n 's/^[[:space:]]*→[[:space:]]*//p')
-        [ -n "$ROOT_USER_ERRORS" ] || ROOT_USER_ERRORS=$(printf '%s\n' "$ROOT_USER_SEEDER_OUTPUT" | sed -n 's/^[[:space:]]*ERROR[[:space:]]*//p')
-        [ -n "$ROOT_USER_ERRORS" ] || ROOT_USER_ERRORS="Unknown reason. Check: docker logs coolify"
-    fi
-fi
 
 if grep -q '^ROOT_USER_PASSWORD=.' "$ENV_FILE"; then
     ROOT_USER_CREATED=false
