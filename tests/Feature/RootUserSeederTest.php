@@ -81,3 +81,24 @@ it('creates the root user when ROOT_USERNAME is empty', function () {
         ->email->toBe('root@paded.local');
     expect(InstanceSettings::find(0)->is_registration_enabled)->toBeFalse();
 });
+
+it('creates the root user with an email domain that has no mail DNS record', function () {
+    // example.com has a null MX record, and offline or internal domains have none.
+    setRootUserEnvironment('', 'admin@example.com', 'Rw-Seeder-Test-Aa1!');
+
+    runRootUserSeeder();
+
+    expect(User::find(0)?->email)->toBe('admin@example.com');
+});
+
+it('does not create the root user with a weak password and prints the reason', function () {
+    setRootUserEnvironment('', 'root@example.com', 'Password');
+
+    ob_start();
+    (new RootUserSeeder)->run();
+    $output = ob_get_clean();
+
+    expect(User::find(0))->toBeNull()
+        ->and($output)->toContain('Invalid Root User Environment Variables')
+        ->toContain('→ The password field must contain at least one symbol.');
+});

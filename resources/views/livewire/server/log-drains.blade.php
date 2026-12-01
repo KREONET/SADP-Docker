@@ -91,8 +91,8 @@
                                 :disabled="$server->isLogDrainEnabled()" />
                         </div>
                     </x-application.settings-section>
-                    <x-application.settings-section id="server-custom-drain-section" :title="__('Custom Fluent Bit')"
-                        :helper="__('Provide a custom Fluent Bit output and optional parser configuration.')">
+                    <x-application.settings-section id="server-custom-drain-section" title="{{ __('Custom Fluent Bit') }}"
+                        :helper="__('Provide the full Fluent Bit configuration and an optional parser configuration. The configuration must have an [INPUT] section with Name forward: containers send their logs to this input on port 24224. To use credential or certificate files, copy them to /data/coolify/log-drains/files on the server. Fluent Bit reads them at /files, for example: google_service_credentials /files/gcp.json')">
                         <div class="mb-4 max-w-sm">
                             <x-forms.listbox canGate="update" :canResource="$server" id="isLogDrainCustomEnabled" :label="__('Status')"
                                 onChange="instantSave" :options="[
@@ -104,6 +104,7 @@
                         <div class="grid gap-4 lg:grid-cols-2">
                             <x-forms.textarea canGate="update" :canResource="$server" rows="8" :required="$isLogDrainCustomEnabled"
                                 id="logDrainCustomConfig" :label="__('Fluent Bit configuration')"
+                                :placeholder="implode(PHP_EOL, ['[INPUT]', '    Name forward', '', '[OUTPUT]', '    Name  stdout', '    Match *'])"
                                 :disabled="$server->isLogDrainEnabled()" />
                             <x-forms.textarea canGate="update" :canResource="$server" rows="8"
                                 id="logDrainCustomConfigParser" :label="__('Parser configuration')"

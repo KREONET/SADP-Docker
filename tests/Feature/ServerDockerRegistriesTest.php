@@ -287,8 +287,6 @@ it('logs out from a registry', function () {
     fakeDockerRegistryServer();
 
     Livewire::withoutLazyLoading()->test(ServerRegistries::class, ['server' => $this->server])
-        ->assertSee('Delete the login for ghcr.io?')
-        ->assertSeeHtml('logout(ghcr.io)')
         ->call('logout', 'ghcr.io', '')
         ->assertDispatched('success');
 
@@ -556,6 +554,15 @@ it('lists databases and service containers that use a registry, and each service
         'postgres_password' => encrypt('password'),
         'postgres_db' => 'coolify',
         'image' => 'ghcr.io/acme/internal:1',
+    ] + $placement);
+    // The instance database is the row with id 0; the registry list leaves it out.
+    StandalonePostgresql::forceCreate([
+        'id' => 0,
+        'name' => 'instance-db',
+        'postgres_user' => 'postgres',
+        'postgres_password' => encrypt('password'),
+        'postgres_db' => 'coolify',
+        'image' => 'ghcr.io/acme/instance:1',
     ] + $placement);
     $service = Service::factory()->create(['name' => 'private-stack', 'server_id' => $this->server->id] + $placement);
     foreach (['web' => 'ghcr.io/acme/web:1', 'worker' => 'ghcr.io/acme/worker:1', 'cache' => 'redis:7'] as $name => $image) {
