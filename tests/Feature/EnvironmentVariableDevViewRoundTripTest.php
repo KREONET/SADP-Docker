@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\SharedEnvironmentVariable;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Reauthentication;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -48,6 +49,8 @@ it('keeps values unchanged when the developer view is saved without edits', func
         ]);
     }
 
+    // security-patch: the developer view shows values after a recent identity confirmation.
+    Reauthentication::markConfirmed();
     $component = Livewire::test(All::class, ['resource' => $this->application])
         ->call('loadEnvironmentVariables')
         ->call('switch');
@@ -97,6 +100,8 @@ it('lists the variables in the developer view in creation order after one of the
     // An update writes a new row version, which PostgreSQL stores after the other rows.
     EnvironmentVariable::query()->where('key', 'FIRST')->firstOrFail()->update(['value' => 'changed']);
 
+    // security-patch: the developer view shows values after a recent identity confirmation.
+    Reauthentication::markConfirmed();
     $component = Livewire::test(All::class, ['resource' => $this->application])
         ->call('loadEnvironmentVariables')
         ->call('switch');
