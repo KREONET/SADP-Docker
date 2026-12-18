@@ -102,24 +102,28 @@ it('pins patched runtime versions in the image', function (string $path) {
     // nginx 1.31.7: CVE-2026-15176/93479/95101/97205/97629.
     // nginx 1.31.9: CVE-2026-113425/118899/120967/120993/121810/123007/123633/123634/123640/125283.
     // nginx 1.31.10: CVE-2026-132779 (TLS 1.3 ssl_early_data CPU exhaustion).
+    // nginx 1.31.11: CVE-2026-137663 and 5 more (2026-12).
     // cloudflared 2026.10.3: eMudhra CA compromise. PHP 8.4.27: CVE-2026-109618/109619 (PHP2Shell).
-    expect((int) $nginx[1])->toBeGreaterThanOrEqual(10)
+    // PHP 8.4.29: CVE-2026-128988 and 14 more (2026-12).
+    expect((int) $nginx[1])->toBeGreaterThanOrEqual(11)
         ->and(version_compare($cloudflared[1], '2026.10.3', '>='))->toBeTrue()
-        ->and((int) $php[1])->toBeGreaterThanOrEqual(28)
+        ->and((int) $php[1])->toBeGreaterThanOrEqual(29)
         // An exact PHP patch version and the serversideup v5 line (s6-overlay user-bundles.d).
         ->and((int) $php[2])->toBeGreaterThanOrEqual(2)
         ->and($dockerfile)->not->toContain('FROM node:24-alpine');
 })->with(['docker/production/Dockerfile', 'docker/development/Dockerfile']);
 
-it('pins Traefik lines that have the 2026-11 security fixes', function () {
+it('pins Traefik lines that have the 2026-12 security fixes', function () {
     $traefik = collect(json_decode(file_get_contents(dirname(__DIR__, 2).'/upstream.json'), true)['traefik'])
         ->map(fn (array $pin) => $pin['version']);
 
     // v3.7.20 / v3.8.0: GHSA-3rh5-223h-cpwr, GHSA-42x2-976f-ph52, GHSA-9657-c2gv-wjpj (and every v3.7.18 fix).
     // v2.11.64: GHSA-9657-c2gv-wjpj, GHSA-rr42-h8r2-f28g, GHSA-p956-6gvv-mxqp, GHSA-cp28-5662-543f, GHSA-xv5x-242w-7hf7.
-    expect(version_compare($traefik['v3.8'], '3.8.0', '>='))->toBeTrue()
-        ->and(version_compare($traefik['v3.7'], '3.7.20', '>='))->toBeTrue()
-        ->and(version_compare($traefik['v2.11'], '2.11.64', '>='))->toBeTrue();
+    // v3.8.1 / v3.7.21 / v2.11.65: GHSA-m3gr-xf9r-m4pm, GHSA-wggr-xpvg-397w, GHSA-h422-c34x-hh7w,
+    // and GHSA-mr26-95m4-7g93 (v3 only).
+    expect(version_compare($traefik['v3.8'], '3.8.1', '>='))->toBeTrue()
+        ->and(version_compare($traefik['v3.7'], '3.7.21', '>='))->toBeTrue()
+        ->and(version_compare($traefik['v2.11'], '2.11.65', '>='))->toBeTrue();
 });
 
 it('verifies the cloudflared download checksum', function () {
