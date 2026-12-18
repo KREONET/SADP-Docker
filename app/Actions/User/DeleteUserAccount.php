@@ -78,7 +78,7 @@ class DeleteUserAccount
 
         DB::transaction(function () use ($user) {
             DB::table('sessions')->where('user_id', $user->id)->delete();
-            RevokeUserTeamTokens::forUser($user);
+            RevokeUserTeamTokens::forUser($user, 'user_deleted');
             $user->delete();
         });
 

@@ -607,12 +607,10 @@ class ServerTransferImporter
     /**
      * Running containers are found by the resource UUID. In adopt mode a new UUID would leave them
      * without a resource, so a conflict stops the import instead.
-     *
-     * @param  class-string<Model>  $modelClass
      */
-    private function resolveResourceUuid(string $modelClass, string $uuid, bool $adoptMode, string $label): string
+    private function resolveResourceUuid(string $uuid, bool $adoptMode, string $label): string
     {
-        if (! $modelClass::withTrashed()->where('uuid', $uuid)->exists()) {
+        if (! $this->resourceUuidExists($uuid)) {
             return $uuid;
         }
 
@@ -623,6 +621,17 @@ class ServerTransferImporter
         }
 
         return new_public_id();
+    }
+
+    /**
+     * Resources are found by UUID alone, whatever their type (queryResourcesByUuid(), container names, staged
+     * files). An imported UUID must therefore be free in the tables of all resource types, not only of its own.
+     */
+    private function resourceUuidExists(string $uuid): bool
+    {
+        $models = [Application::class, Service::class, ServiceApplication::class, ServiceDatabase::class, ...array_values(self::DATABASE_MODELS)];
+
+        return collect($models)->contains(fn (string $model): bool => $model::withTrashed()->where('uuid', $uuid)->exists());
     }
 
     /**
@@ -1257,7 +1266,7 @@ class ServerTransferImporter
             ? (string) data_get($payload, 'uuid')
             : new_public_id();
 
-        $uuid = $this->resolveResourceUuid(Application::class, $uuid, $adoptMode, 'application');
+        $uuid = $this->resolveResourceUuid($uuid, $adoptMode, 'application');
 
         $attributes = (array) data_get($payload, 'attributes', []);
         unset($attributes['id'], $attributes['environment_id'], $attributes['destination_id'], $attributes['destination_type'], $attributes['source_id'], $attributes['source_type'], $attributes['private_key_id']);
@@ -1396,7 +1405,7 @@ class ServerTransferImporter
             ? (string) data_get($payload, 'uuid')
             : new_public_id();
 
-        $uuid = $this->resolveResourceUuid($modelClass, $uuid, $adoptMode, 'database');
+        $uuid = $this->resolveResourceUuid($uuid, $adoptMode, 'database');
 
         $attributes = (array) data_get($payload, 'attributes', []);
         unset($attributes['id'], $attributes['environment_id'], $attributes['destination_id'], $attributes['destination_type']);
@@ -1449,7 +1458,7 @@ class ServerTransferImporter
             ? (string) data_get($payload, 'uuid')
             : new_public_id();
 
-        $uuid = $this->resolveResourceUuid(Service::class, $uuid, $adoptMode, 'service');
+        $uuid = $this->resolveResourceUuid($uuid, $adoptMode, 'service');
 
         $attributes = (array) data_get($payload, 'attributes', []);
         unset($attributes['id'], $attributes['environment_id'], $attributes['destination_id'], $attributes['destination_type'], $attributes['server_id']);
@@ -1493,7 +1502,7 @@ class ServerTransferImporter
         $appUuid = $preserveUuids && filled(data_get($appPayload, 'uuid'))
             ? (string) data_get($appPayload, 'uuid')
             : new_public_id();
-        if (ServiceApplication::where('uuid', $appUuid)->exists()) {
+        if ($this->resourceUuidExists($appUuid)) {
             $appUuid = new_public_id();
         }
 
@@ -1532,7 +1541,7 @@ class ServerTransferImporter
         $dbUuid = $preserveUuids && filled(data_get($dbPayload, 'uuid'))
             ? (string) data_get($dbPayload, 'uuid')
             : new_public_id();
-        if (ServiceDatabase::where('uuid', $dbUuid)->exists()) {
+        if ($this->resourceUuidExists($dbUuid)) {
             $dbUuid = new_public_id();
         }
 
@@ -2082,7 +2091,8 @@ class ServerTransferImporter
                 ? $this->privateKeyMap[(string) data_get($payload, 'private_key_uuid')]->id
                 : null,
             'skip_tls_verification' => (bool) data_get($payload, 'skip_tls_verification', false),
-            'is_usable' => (bool) data_get($payload, 'is_usable', true),
+            // The connection test of the transfer checklist makes the storage usable on this instance.
+            'is_usable' => false,
         ]);
         $storage->uuid = $uuid;
         $storage->save();

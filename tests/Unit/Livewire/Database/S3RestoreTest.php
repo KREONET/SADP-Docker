@@ -9,9 +9,8 @@ function importFormWithResource(string $modelClass): ImportForm
         public $resource;
     };
 
-    $database = Mockery::mock($modelClass);
-    $database->shouldReceive('getMorphClass')->andReturn($modelClass);
-    $database->allows('getAttribute')->with('image')->andReturn('postgres:16');
+    $database = new $modelClass;
+    $database->image = 'postgres:16';
     $component->resource = $database;
 
     return $component;

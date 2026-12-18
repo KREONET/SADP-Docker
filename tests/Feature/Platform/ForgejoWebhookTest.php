@@ -80,6 +80,51 @@ test('a signed push deploys every application that builds the repository and bra
         ->and(ApplicationDeploymentQueue::query()->where('application_id', $otherRepository->id)->exists())->toBeFalse();
 });
 
+test('the query string and the Content-Type header cannot change a signed push', function () {
+    $signed = forgejoApplication('https://git.example.com/platform/api.git');
+    $other = forgejoApplication('https://git.example.com/other-team/secret-app.git');
+    $body = json_encode([
+        'ref' => 'refs/heads/main',
+        'after' => 'abc1234def',
+        'commits' => [],
+        'repository' => ['html_url' => 'https://git.example.com/platform/api'],
+    ]);
+    $forged = json_encode([
+        'ref' => 'refs/heads/main',
+        'after' => 'fedcba9876',
+        'commits' => [],
+        'repository' => ['html_url' => 'https://git.example.com/other-team/secret-app'],
+    ]);
+
+    $response = $this->call('POST', '/webhooks/source/forgejo/events?payload='.urlencode($forged), [], [], [], [
+        'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+        'HTTP_X-Forgejo-Event' => 'push',
+        'HTTP_X-Forgejo-Signature' => hash_hmac('sha256', $body, 'forgejo-test-secret'),
+    ], $body);
+
+    $response->assertOk();
+    expect(ApplicationDeploymentQueue::query()->where('application_id', $other->id)->exists())->toBeFalse()
+        ->and(ApplicationDeploymentQueue::query()->where('application_id', $signed->id)->value('commit'))->toBe('abc1234def');
+});
+
+test('a signed form delivery is read from the body', function () {
+    $application = forgejoApplication('https://git.example.com/platform/api.git');
+    $body = 'payload='.urlencode(json_encode([
+        'ref' => 'refs/heads/main',
+        'after' => 'abc1234def',
+        'commits' => [],
+        'repository' => ['html_url' => 'https://git.example.com/platform/api'],
+    ]));
+
+    $this->call('POST', '/webhooks/source/forgejo/events', [], [], [], [
+        'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+        'HTTP_X-Forgejo-Event' => 'push',
+        'HTTP_X-Forgejo-Signature' => hash_hmac('sha256', $body, 'forgejo-test-secret'),
+    ], $body)->assertOk();
+
+    expect(ApplicationDeploymentQueue::query()->where('application_id', $application->id)->exists())->toBeTrue();
+});
+
 test('a push to the same path on another host deploys nothing', function () {
     $application = forgejoApplication('https://github.com/platform/api.git');
 

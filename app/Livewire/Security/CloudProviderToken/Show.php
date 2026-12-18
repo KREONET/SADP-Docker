@@ -112,8 +112,8 @@ class Show extends Component
         $this->authorize('delete', $this->cloudProviderToken);
 
         if ($this->cloudProviderToken->hasServers()) {
-            $serverCount = $this->cloudProviderToken->servers()->count();
-            $this->dispatch('error', __('Cannot delete this token. It is currently used by :count server(s). Please reassign those servers to a different token first.', ['count' => $serverCount]));
+            $serverCount = $this->cloudProviderToken->serverCount();
+            $this->dispatch('error', __('Cannot delete this token. It is used by :count server(s), or a server delete that uses it is still running. Reassign those servers to a different token, or try again when the delete is done.', ['count' => $serverCount]));
 
             return null;
         }

@@ -113,19 +113,7 @@ class Domains extends Component
 
     public bool $forceSaveDomains = false;
 
-    public bool $forceSaveDns = false;
-
-    public bool $addDomainDnsFailed = false;
-
-    public string $addDomainDnsMessage = '';
-
     public bool $showEditDomainModal = false;
-
-    public bool $forceSaveEditDns = false;
-
-    public bool $editDomainDnsFailed = false;
-
-    public string $editDomainDnsMessage = '';
 
     /** Pending save path after conflict confirmation: add | update | suggested | redirect */
     public ?string $pendingAction = null;
@@ -451,7 +439,7 @@ class Domains extends Component
             return $this->sortDomainRowsByDnsStatus($rows);
         }
 
-        foreach ($this->splitDomains($this->application->fqdn) as $url) {
+        foreach ($this->application->publicUrls() as $url) {
             $rows[] = $this->domainRowFromStored($url, null, $stored);
         }
 
@@ -914,27 +902,9 @@ class Domains extends Component
         return $this->serverIp;
     }
 
-    public function updatedNewDomain(): void
-    {
-        $this->resetAddDomainDnsGate();
-    }
-
     public function updatedNewDomainParts(): void
     {
         $this->newDomainPartsChanged = true;
-        $this->resetAddDomainDnsGate();
-    }
-
-    public function updatedNewDomainService(): void
-    {
-        $this->resetAddDomainDnsGate();
-    }
-
-    public function resetAddDomainDnsGate(): void
-    {
-        $this->addDomainDnsFailed = false;
-        $this->addDomainDnsMessage = '';
-        $this->forceSaveDns = false;
     }
 
     public function resetAddDomainForm(): void
@@ -942,14 +912,7 @@ class Domains extends Component
         $this->newDomain = '';
         $this->newDomainParts = DomainUrlParts::empty();
         $this->newDomainPartsChanged = false;
-        $this->resetAddDomainDnsGate();
         $this->resetErrorBag('newDomain');
-    }
-
-    public function confirmAddDomainDespiteDns(): void
-    {
-        $this->forceSaveDns = true;
-        $this->addDomain();
     }
 
     public function confirmDomainUsage(): void
@@ -1318,22 +1281,9 @@ class Domains extends Component
         return null;
     }
 
-    public function updatedEditingDomain(): void
-    {
-        $this->resetEditDomainDnsGate();
-    }
-
     public function updatedEditingDomainParts(): void
     {
         $this->editingDomainPartsChanged = true;
-        $this->resetEditDomainDnsGate();
-    }
-
-    public function resetEditDomainDnsGate(): void
-    {
-        $this->editDomainDnsFailed = false;
-        $this->editDomainDnsMessage = '';
-        $this->forceSaveEditDns = false;
     }
 
     public function startEdit(int $index): void
@@ -1358,7 +1308,6 @@ class Domains extends Component
         $this->editingDomainWasRegenerated = false;
         $this->editingGeneratedHost = null;
         $this->editingInheritedPort = $this->domainRows[$index]['inherited_port'] ?? null;
-        $this->resetEditDomainDnsGate();
         $this->resetErrorBag('editingDomain');
         $this->showEditDomainModal = true;
         $this->dispatch('open-edit-domain');
@@ -1449,19 +1398,12 @@ class Domains extends Component
         $this->editingDomainWasRegenerated = false;
         $this->editingGeneratedHost = null;
         $this->editingInheritedPort = null;
-        $this->resetEditDomainDnsGate();
         $this->resetErrorBag('editingDomain');
         if ($this->pendingAction === 'update') {
             $this->pendingAction = null;
             $this->forceSaveDomains = false;
             $this->showDomainConflictModal = false;
         }
-    }
-
-    public function confirmUpdateDomainDespiteDns(): void
-    {
-        $this->forceSaveEditDns = true;
-        $this->updateDomain();
     }
 
     public function regenerateEditingDomain(): void
@@ -1493,7 +1435,6 @@ class Domains extends Component
             : $generatedHost;
         $this->editingDomainPartsChanged = true;
         $this->editingDomainWasRegenerated = true;
-        $this->resetEditDomainDnsGate();
         $this->resetErrorBag('editingDomain');
     }
 

@@ -1,5 +1,5 @@
 <div>
-    @can('manageInvitations', currentTeam())
+    @can('manageInvitations', $team)
         @if ($invitations->count() > 0)
             <x-application.settings-section :title="__('Pending invitations')"
                 :description="__('Invitation links that have not been accepted yet.')" flush>
