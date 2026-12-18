@@ -28,6 +28,7 @@ use App\Models\StandaloneRedis;
 use App\Models\StandaloneSqlite;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Reauthentication;
 use App\Traits\Auditable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Logout;
@@ -1249,6 +1250,8 @@ test('updating an environment variable records an event without its value', func
         'key' => 'API_SECRET',
         'value' => 'old-secret',
     ]);
+    // security-patch: the editor saves a value only after it revealed it, which needs a recent confirmation.
+    Reauthentication::markConfirmed();
 
     Livewire::test(Show::class, [
         'env' => $variable,

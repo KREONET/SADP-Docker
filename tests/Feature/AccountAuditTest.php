@@ -111,7 +111,7 @@ test('records a forced password change without the password', function () {
 
 test('records a password change from the profile page with the team', function () {
     $this->user->forceFill(['name' => 'Profile User', 'password' => Hash::make('old-password-value')])->saveQuietly();
-    $newPassword = 'profile-new-password-value';
+    $newPassword = 'Profile-New-Password-7!'; // security-patch password policy
 
     Livewire::test(ProfileIndex::class)
         ->set('current_password', 'old-password-value')
@@ -130,7 +130,7 @@ test('records a password change from the profile page with the team', function (
 
 test('records a password change through the password endpoint with the team', function () {
     $this->user->forceFill(['password' => Hash::make('old-password-value')])->saveQuietly();
-    $newPassword = 'endpoint-new-password-value';
+    $newPassword = 'Endpoint-New-Password-7!'; // security-patch password policy
 
     $this->put('/user/password', [
         'current_password' => 'old-password-value',

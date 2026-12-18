@@ -172,7 +172,8 @@ describe('livewire', function () {
         Livewire::test(ApplicationGeneral::class, ['application' => $this->application])
             ->set('customDockerRunOptions', '--privileged')
             ->call('submit')
-            ->assertDispatched('error', fn (string $event, array $params): bool => str_contains($params[0], '--privileged'))
+            // Since upstream v4.7.11 the General page shows validation errors on the field instead of a toast.
+            ->assertHasErrors(['customDockerRunOptions'])
             ->assertNotDispatched('success');
 
         expect($this->application->refresh()->custom_docker_run_options)->toBeNull()

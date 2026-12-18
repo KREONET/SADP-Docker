@@ -392,7 +392,11 @@ function authzMatrixRunUiAction(string $key, array $actor, array $world): string
 {
     [$run, $effectHappened] = match ($key) {
         'help.send-feedback' => [
-            fn () => Livewire::test(Help::class)->set('subject', 'Matrix subject')->set('description', 'Matrix feedback description')->call('submit'),
+            // security-patch: feedback forwarding is off by default, so the row turns it on to reach the sending.
+            function () {
+                instanceSettings()->forceFill(['is_feedback_forwarding_enabled' => true])->save();
+                Livewire::test(Help::class)->set('subject', 'Matrix subject')->set('description', 'Matrix feedback description')->call('submit');
+            },
             fn (): bool => Http::recorded()->isNotEmpty(),
         ],
         'database.stop' => [

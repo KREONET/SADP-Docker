@@ -98,14 +98,18 @@ it('asks for the password also when two-step confirmation is off for the instanc
     expect(twoFactorState($user))->toBe($before);
 })->with('two-factor actions');
 
-it('skips the password after a recent password confirmation', function (string $action, bool $enabled, string $status, Closure $expectChange) {
+// security-patch: each 2FA change needs the credential (Reauthentication), also after a recent password confirmation.
+it('asks for the password also after a recent password confirmation', function (string $action, bool $enabled, string $status, Closure $expectChange) {
     $user = twoFactorUser($enabled);
     $before = twoFactorState($user);
     session(['auth.password_confirmed_at' => time() - 60]);
 
-    Livewire::test(ProfileIndex::class)->call($action, '')->assertRedirect(route('profile'));
+    Livewire::test(ProfileIndex::class)
+        ->call($action, '')
+        ->assertNoRedirect()
+        ->assertHasErrors('password');
 
-    $expectChange($before, $user->refresh());
+    expect(twoFactorState($user))->toBe($before);
 })->with('two-factor actions');
 
 it('finishes the 2fa setup without a second password prompt after configure', function () {

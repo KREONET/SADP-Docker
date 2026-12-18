@@ -193,10 +193,11 @@ test('changing a listbox saves a valid Allowed IPs field', function () {
     $this->actingAs($user);
     session(['currentTeam' => ['id' => $rootTeam->id]]);
 
+    // security-patch: access settings are saved with the password confirmation of Save, not by instantSave.
     Livewire::test(Advanced::class)
         ->set('allowed_ips', '198.51.100.0/24')
         ->set('is_mcp_server_enabled', true)
-        ->call('instantSave')
+        ->call('submit', 'password')
         ->assertHasNoErrors()
         ->assertDispatched('success');
 

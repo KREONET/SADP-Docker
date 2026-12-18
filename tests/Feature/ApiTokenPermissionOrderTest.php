@@ -31,7 +31,7 @@ test('unchecking read after checking delete creates a delete-only token', functi
         ->set('form.permissions.1', 'delete')
         // Uncheck "Read": the browser removes position 0 of ['read', 'delete'].
         ->set('form.permissions.0', '__rm__')
-        ->call('addNewToken');
+        ->call('addNewToken', 'password'); // security-patch: token creation needs the password
 
     expect($this->owner->tokens()->sole()->abilities)->toBe(['delete']);
 });
@@ -41,7 +41,7 @@ test('the permissions of a token are stored in a stable order', function () {
         ->set('form.description', 'read-and-deploy')
         // Check "Deploy": the browser appends it to ['read'], so the list is ['read', 'deploy'].
         ->set('form.permissions.1', 'deploy')
-        ->call('addNewToken');
+        ->call('addNewToken', 'password'); // security-patch: token creation needs the password
 
     expect($this->owner->tokens()->sole()->abilities)->toBe(['deploy', 'read']);
 });

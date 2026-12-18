@@ -152,3 +152,9 @@ tests/Feature/KoreanTranslationsTest.php reads-source
 tests/Feature/Platform/DeploymentVulnerabilityScanTest.php reflection
 tests/Feature/RuntimeLogsContainerRefreshTest.php reads-source
 tests/Feature/SwarmClusterTest.php reflection
+#
+# security-patch: tests of this branch, listed when the guard came in with the v4.7.12 sync.
+tests/Feature/Security/BackupEncryptionTest.php reflection
+tests/Feature/Security/DeployTimeComposeHostAccessTest.php reflection
+tests/Feature/Security/ReverbInstanceOriginsTest.php reflection
+tests/Feature/Security/SshHostKeyFollowUpsTest.php reflection

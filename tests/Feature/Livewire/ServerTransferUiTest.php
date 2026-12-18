@@ -236,7 +236,8 @@ test('deleting a transferred server deletes its resources from this instance onl
     DeleteServer::run($this->server->id, removeResourcesFromServer: true);
 
     // Forgetting the archived host key closes the local SSH control socket.
-    $socket = escapeshellarg('/var/www/html/storage/app/ssh/mux/mux_'.$this->server->uuid);
+    // Upstream v4.7.11 names the socket after the uuid and the id of the server.
+    $socket = escapeshellarg('/var/www/html/storage/app/ssh/mux/mux_'.$this->server->uuid.'_'.$this->server->id);
     $destination = escapeshellarg($this->server->user).'@'.escapeshellarg($this->server->ip);
     $localCommands = [
         "ssh -F /dev/null -O check -o ControlPath={$socket} -- {$destination}",
