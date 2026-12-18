@@ -250,6 +250,8 @@ it('mails server and team-wide notifications only to the members with access to 
 });
 
 it('mails the server patch report and its error only to the admins of the team', function () {
+    // SADP-Docker: the security page of a server is for platform administrators, so the report goes to them only.
+    makePlatformAdmin(User::where('email', 'owner@example.com')->firstOrFail());
     $updates = ['total_updates' => 1, 'updates' => [['package' => 'patch-report-package', 'current_version' => '1', 'new_version' => '2']], 'osId' => 'ubuntu', 'package_manager' => 'apt'];
     (new EmailChannel)->send($this->team, new ServerPatchCheck($this->server, $updates));
     (new EmailChannel)->send($this->team, new ServerPatchCheck($this->server, ['error' => 'patch-report-error', 'osId' => 'ubuntu', 'package_manager' => 'apt']));

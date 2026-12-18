@@ -68,6 +68,8 @@ beforeEach(function () {
         'endpoint' => 'https://s3.example.com',
         'is_usable' => true,
         'team_id' => $this->team->id,
+        // SADP-Docker: an S3 storage is visible to the user who added it (and to platform administrators).
+        'user_id' => $this->admin->id,
     ]);
 
     $this->member = User::factory()->create();
@@ -177,7 +179,13 @@ test('scoped member token cannot enable S3 on a volume backup with a stored stor
             'save_s3' => true,
             's3_storage_uuid' => $this->s3Storage->uuid,
         ])
-        ->assertForbidden();
+        // SADP-Docker: the member cannot see an S3 storage that another user added, so the API refuses the
+        // storage itself (422) before the team-write check (403).
+        ->assertStatus(422);
+
+    // Without naming the storage, the stored one still cannot be turned on.
+    $response = $this->withToken($token)->putJson("/api/v1/applications/{$this->application->uuid}/storages/{$this->volume->uuid}/backups", ['save_s3' => true]);
+    expect($response->status())->toBeIn([403, 422]);
 
     expect($backup->fresh()->save_s3)->toBeFalse();
 });
@@ -191,7 +199,13 @@ test('scoped member token cannot enable S3 on a database backup with a stored st
             'save_s3' => true,
             's3_storage_uuid' => $this->s3Storage->uuid,
         ])
-        ->assertForbidden();
+        // SADP-Docker: the member cannot see an S3 storage that another user added, so the API refuses the
+        // storage itself (422) before the team-write check (403).
+        ->assertStatus(422);
+
+    // Without naming the storage, the stored one still cannot be turned on.
+    $response = $this->withToken($token)->patchJson("/api/v1/databases/{$this->database->uuid}/backups/{$backup->uuid}", ['save_s3' => true]);
+    expect($response->status())->toBeIn([403, 422]);
 
     expect($backup->fresh()->save_s3)->toBeFalse();
 });

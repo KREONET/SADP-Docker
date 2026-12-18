@@ -19,7 +19,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['app.maintenance.driver' => 'file']);
-    InstanceSettings::forceCreate(['id' => 0, 'fqdn' => 'https://panel.example.org']);
+    InstanceSettings::forceCreate(['id' => 0, 'fqdn' => 'https://panel.example.org', 'is_api_enabled' => true]);
     Once::flush();
     Cache::flush();
 
@@ -99,8 +99,8 @@ it('does not let team owners change the internal network ranges', function () {
     signInForExposure($this->platformAdmin, $this->rootTeam);
     $component = Livewire::test(SettingsIndex::class);
     signInForExposure($this->owner, $this->team);
+    // The update from another user is refused before the action runs.
     $component->set('internal_network_cidrs', '0.0.0.0/0')
-        ->call('saveInternalNetworks')
         ->assertForbidden();
 
     expect(InstanceSettings::find(0)->internal_network_cidrs)->toBeNull();
@@ -145,16 +145,17 @@ it('does not let other teams change the exposure mode', function () {
     $otherTeam->members()->attach($outsider->id, ['role' => 'owner']);
     signInForExposure($outsider, $otherTeam);
 
+    // Page updates check access to the application before an action runs, so the update itself is refused.
     Livewire::test(General::class, ['application' => $this->application])
         ->set('exposureMode', 'public')
-        ->call('instantSave');
+        ->assertForbidden();
 
     expect($this->application->fresh()->exposure_mode)->toBe('public');
 
     $this->application->update(['exposure_mode' => 'private']);
     Livewire::test(General::class, ['application' => $this->application])
         ->set('exposureMode', 'public')
-        ->call('instantSave');
+        ->assertForbidden();
 
     expect($this->application->fresh()->exposure_mode)->toBe('private');
 });

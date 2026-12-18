@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\TerminalSessionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
 use Tests\Support\TwoFactor;
 
@@ -134,6 +135,8 @@ it('refuses a terminal token for another team server to team owners', function (
 
 it('lets platform admins redeem a terminal session on another team server', function () {
     signInForTerminal($this->platformAdmin, $this->adminTeam);
+    // The SSH command reads the host key of the server first (upstream v4.7.11).
+    fakeRemoteProcesses(['*' => Process::result()]);
     $token = app(TerminalSessionService::class)->issue($this->platformAdmin, $this->otherServer);
 
     $response = $this->postJson('/terminal/session', ['token' => $token]);

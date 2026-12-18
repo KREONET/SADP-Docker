@@ -30,6 +30,8 @@ beforeEach(function () {
     $this->team = Team::factory()->create();
     $this->owner = User::factory()->create();
     $this->team->members()->attach($this->owner, ['role' => 'owner']);
+    // SADP-Docker: only platform administrators change shared variables.
+    makePlatformAdmin($this->owner);
 
     $this->server = Server::factory()->create(['team_id' => $this->team->id]);
     $destination = StandaloneDocker::query()->where('server_id', $this->server->id)->firstOrFail();
