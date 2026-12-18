@@ -36,15 +36,16 @@ class Index extends Component
     }
 
     /**
-     * The server list comes from the snapshot of the page. Each update needs admin in the team of every listed server,
-     * as the terminal of a resource does, also after a demotion or a switch of the session team.
+     * The server list comes from the snapshot of the page. Each update needs terminal access to every listed server,
+     * as the terminal of a resource does, also after a demotion or a switch of the session team. SADP-Docker: the
+     * ServerPolicy rule, so platform administrators keep the servers of every team that the page lists for them.
      */
     public function hydrate(): void
     {
         $user = auth()->user();
-        $isAdminOfEveryServer = collect($this->servers)->every(fn (Server $server) => $user->isAdminOfTeam((int) $server->team_id));
+        $canOpenEveryServer = collect($this->servers)->every(fn (Server $server) => $user->can('openTerminal', $server));
 
-        abort_unless($isAdminOfEveryServer, 403, 'Access to terminal functionality is restricted to team administrators');
+        abort_unless($canOpenEveryServer, 403, 'Access to terminal functionality is restricted to team administrators');
     }
 
     public function loadContainers()
