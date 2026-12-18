@@ -84,6 +84,7 @@ it('does not run SSH for an unreachable server when loading dashboard metrics', 
 });
 
 it('loads dashboard metrics over SSH for a reachable server', function () {
+    // One batched command answers both metrics, separated by a record separator.
     fakeRemoteProcesses([
         '*/api/cpu/history*' => Process::result(output: "[{\"time\":1700000000000,\"percent\":12.5}]\x1e[{\"time\":1700000000000,\"usedPercent\":40}]"),
     ]);

@@ -105,11 +105,12 @@
                                 :label="__('Allow OIDC user creation')"
                                 :helper="__('Allow a successful OIDC login to create a user when password registration is disabled.')" />
                             <x-forms.checkbox canGate="update" :canResource="$settings"
-                                id="oauth_settings_map.{{ $provider }}.require_email_verified"
-                                :label="__('Require verified email')" />
-                            <x-forms.checkbox canGate="update" :canResource="$settings"
                                 id="oauth_settings_map.{{ $provider }}.use_pkce" :label="__('Use PKCE')" />
                         @endif
+                        <x-forms.checkbox canGate="update" :canResource="$settings"
+                            id="oauth_settings_map.{{ $provider }}.require_email_verified"
+                            label="Require verified email"
+                            helper="Create a user only when the provider confirms the email address. Linking to an existing account also needs a verified email, except for the first sign-in of a user who signed in with OAuth before the upgrade and has no password." />
                         <x-forms.checkbox canGate="update" :canResource="$settings"
                             id="oauth_settings_map.{{ $provider }}.auto_join_root_team"
                             :label="__('Auto-join new users to Root team')"
