@@ -52,11 +52,9 @@ class Forgejo extends Controller
                 return response("Nothing to do. Event '{$event}' is not supported.");
             }
 
-            $payload = $request->collect();
-            if (! Str::startsWith((string) $request->header('Content-Type'), 'application/json')) {
-                $formPayload = data_get($payload, 'payload');
-                $payload = is_string($formPayload) ? json_decode($formPayload, true) : null;
-            }
+            // Only the signed raw body: $request->collect() adds the query string, which the signature does not
+            // cover, and the Content-Type header would choose how the signed body is parsed.
+            $payload = $this->webhookBodyPayload($request);
 
             $branch = $this->webhookPushBranch(data_get($payload, 'ref'));
             if (! $branch) {

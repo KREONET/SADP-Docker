@@ -49,6 +49,8 @@ class HostKey extends Component
 
                 throw $e;
             }
+            // The change ends with a connection check, which logs in to the server like a validation.
+            Server::throttleValidation($this->server->team_id, $this->server->ip);
 
             if (! verifyPasswordConfirmation($password, $this)) {
                 return __('The provided password is incorrect.');

@@ -36,7 +36,7 @@ class DeactivateUserAccount
                 'remember_token' => Str::random(60),
             ])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
-            RevokeUserTeamTokens::forUser($user);
+            RevokeUserTeamTokens::forUser($user, 'user_deactivated');
         });
 
         auditLog('user.account.deactivated', static::context($user, $via), 'warning');

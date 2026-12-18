@@ -512,7 +512,7 @@ class SshMultiplexingHelper
 
     private static function muxSocket(Server $server): string
     {
-        return '/var/www/html/storage/app/ssh/mux/mux_'.$server->uuid;
+        return '/var/www/html/storage/app/ssh/mux/'.$server->muxFilename();
     }
 
     private static function escapedUserAtHost(Server $server): string

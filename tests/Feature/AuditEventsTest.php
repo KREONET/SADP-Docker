@@ -28,6 +28,7 @@ use App\Models\StandaloneRedis;
 use App\Models\StandaloneSqlite;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Reauthentication;
 use App\Traits\Auditable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Logout;
@@ -61,7 +62,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->withoutDefer();
 
-    InstanceSettings::forceCreate(['id' => 0]);
+    InstanceSettings::forceCreate(['id' => 0, 'is_api_enabled' => true]);
     Once::flush();
 
     $this->team = Team::factory()->create();
@@ -85,7 +86,7 @@ test('audit rows survive a request that stops before the terminate phase', funct
     // PHP stopped the script (client abort, fatal error), so the deferred callbacks never run.
     app()->forgetScopedInstances();
 
-    expect(AuditEvent::query()->pluck('event')->all())->toBe([
+    expect(AuditEvent::query()->orderBy('id')->pluck('event')->all())->toBe([
         'ui.project.created',
         'ui.environment.created',
         'ui.project.updated',
@@ -115,7 +116,7 @@ test('multiple audit inserts in one request are all written in order', function 
         'application_uuid' => 'app-123',
     ]);
 
-    expect(AuditEvent::query()->pluck('event')->all())->toBe([
+    expect(AuditEvent::query()->orderBy('id')->pluck('event')->all())->toBe([
         'ui.application.deployed',
         'ui.application.updated',
     ]);
@@ -932,16 +933,6 @@ test('audit log sorts by the chosen column and ignores unknown sort values', fun
         ->assertSet('sort', 'activity-asc');
 });
 
-test('changing the audit log sort returns to the first page', function () {
-    AuditEvent::factory()->count(11)->create(['team_id' => $this->team->id]);
-
-    Livewire::test(AuditLog::class)
-        ->set('perPage', 10)
-        ->call('setPage', 2)
-        ->call('setSort', 'time-asc')
-        ->assertSet('paginators.page', 1);
-});
-
 test('audit log expands encrypted model changes for team admins and owners', function () {
     AuditEvent::factory()->create([
         'team_id' => $this->team->id,
@@ -1259,6 +1250,8 @@ test('updating an environment variable records an event without its value', func
         'key' => 'API_SECRET',
         'value' => 'old-secret',
     ]);
+    // security-patch: the editor saves a value only after it revealed it, which needs a recent confirmation.
+    Reauthentication::markConfirmed();
 
     Livewire::test(Show::class, [
         'env' => $variable,

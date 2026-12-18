@@ -232,7 +232,7 @@ test('the server canvas hides the built-in server variables and the references t
         ->and(collect($response->json('links'))->pluck('key')->all())->toBe(['REGION']);
 });
 
-test('another team cannot open or change the canvas of a scope it does not own', function () {
+test('another session team cannot read or change the canvas of a scope it does not own, and a direct link switches to the scope team', function () {
     $otherTeam = Team::factory()->create(['show_boarding' => false]);
     $otherTeam->members()->attach($this->admin->id, ['role' => 'owner']);
 

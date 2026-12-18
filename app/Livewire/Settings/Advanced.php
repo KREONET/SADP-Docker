@@ -12,6 +12,7 @@ use App\Support\AdminIpAllowlist;
 use App\Support\InstanceSettingsAudit;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -217,7 +218,7 @@ class Advanced extends Component
                         [$ip, $mask] = explode('/', $entry);
                         $isIpv6 = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
                         $maxMask = $isIpv6 ? 128 : 32;
-                        if (filter_var($ip, FILTER_VALIDATE_IP) && is_numeric($mask) && $mask >= 0 && $mask <= $maxMask) {
+                        if (filter_var($ip, FILTER_VALIDATE_IP) && ctype_digit($mask) && $mask >= 0 && $mask <= $maxMask) {
                             return $entry;
                         }
                         $invalidEntries[] = $entry;
@@ -327,6 +328,17 @@ class Advanced extends Component
     {
         try {
             $this->authorize('update', $this->settings);
+            $allowedIpsValidator = Validator::make(
+                ['allowed_ips' => $this->allowed_ips],
+                ['allowed_ips' => $this->rules()['allowed_ips']],
+            );
+            if ($allowedIpsValidator->fails()) {
+                $message = $allowedIpsValidator->errors()->first('allowed_ips');
+                $this->addError('allowed_ips', $message);
+                $this->dispatch('error', $message);
+
+                return;
+            }
             $this->fillGeneralSettings(null);
             $this->saveAvatarStorageSetting();
             InstanceSettingsAudit::save($this->settings);
@@ -536,7 +548,7 @@ class Advanced extends Component
             $maxMask = $isIpv6 ? 128 : 32;
 
             return filter_var($ip, FILTER_VALIDATE_IP) !== false
-                && is_numeric($mask)
+                && ctype_digit((string) $mask)
                 && (int) $mask >= 0
                 && (int) $mask <= $maxMask;
         }

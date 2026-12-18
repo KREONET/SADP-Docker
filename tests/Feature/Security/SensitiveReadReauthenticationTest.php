@@ -30,7 +30,7 @@ beforeEach(function () {
     $this->withoutDefer();
     Storage::fake('ssh-keys');
 
-    $this->settings = InstanceSettings::forceCreate(['id' => 0]);
+    $this->settings = InstanceSettings::forceCreate(['id' => 0, 'is_api_enabled' => true]);
     $this->team = Team::factory()->create();
     $this->user = User::factory()->create();
     $this->team->members()->attach($this->user, ['role' => 'owner']);

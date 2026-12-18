@@ -86,7 +86,7 @@ describe('General view railpack helper text', function () {
             'static_image' => 'nginx:alpine',
             'base_directory' => '/',
             'is_http_basic_auth_enabled' => false,
-            'redirect' => 'no',
+            'redirect' => 'both',
         ]);
         $application->settings->update(['is_container_label_readonly_enabled' => false]);
 

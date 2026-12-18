@@ -209,17 +209,27 @@ it('does not open a deployment of another team', function () {
         ->assertDontSee('other team log');
 });
 
-it('loads the commit for the application heading and only the snapshot for its restart plan', function () {
+it('loads only the commit of the last successful deployment for the application heading', function () {
     ($this->createDeployment)('heading-deployment', '2026-10-01 10:00:00', ['commit_message' => 'Heading commit']);
     ($this->recordDeploymentQueries)();
 
     Livewire::test(Heading::class, ['application' => $this->application])
         ->assertSet('lastDeploymentInfo', 'abcdef1... Heading commit');
 
-    [$snapshotQueries, $this->deploymentQueries] = $this->deploymentQueries->partition(fn (string $sql) => str_contains($sql, 'configuration_snapshot'));
-    expect($snapshotQueries)->toHaveCount(1)
-        ->and($snapshotQueries->first())->toStartWith('select "configuration_snapshot" from');
     ($this->assertNoPayloadQueries)();
+});
+
+it('loads the restart plan from the last deployment only when the Restart dialog opens', function () {
+    $deployment = ($this->createDeployment)('restart-plan-deployment', '2026-10-01 10:00:00');
+    $this->application->markDeploymentConfigurationApplied($deployment);
+    $this->application->update(['git_branch' => 'other-branch']);
+
+    Livewire::test(Heading::class, ['application' => $this->application])
+        ->assertSet('restartPlan', null)
+        ->call('loadRestartPlan')
+        ->assertSet('restartPlan.builds', true)
+        ->assertSet('restartPlan.reasons', ['Branch'])
+        ->assertSee('This restart builds a new image, because a build setting changed: Branch.');
 });
 
 it('orders and pages deployments with equal timestamps by id in both directions', function () {
