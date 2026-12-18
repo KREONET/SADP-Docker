@@ -4039,7 +4039,7 @@ class ApplicationsController extends Controller
         $isPreserveRepositoryEnabled = $request->boolean('is_preserve_repository_enabled');
         $includeSourceCommitInBuild = $request->boolean('include_source_commit_in_build');
         // A failed save keeps none of the changes. The audit event and the deployment follow the commit.
-        DB::transaction(function () use ($application, $request, $useBuildServer, $useBuildSecrets, $isStatic, $isSpa, $isAutoDeployEnabled, $isForceHttpsEnabled, $isPreviewDeploymentsEnabled, $connectToDockerNetwork, $isContainerLabelEscapeEnabled, $isPreserveRepositoryEnabled, $includeSourceCommitInBuild, $applicationSettings, $allowedFields, $requestHasDomains, $server, $domains, $dockerComposeDomainsJson, $newSource, $giteaRepository, $requestHasHttpBasicAuth): void {
+        DB::transaction(function () use ($application, $request, $useBuildServer, $useBuildSecrets, $isStatic, $isSpa, $isAutoDeployEnabled, $isForceHttpsEnabled, $isPreviewDeploymentsEnabled, $connectToDockerNetwork, $isContainerLabelEscapeEnabled, $isPreserveRepositoryEnabled, $includeSourceCommitInBuild, $applicationSettings, $allowedFields, $requestHasDomains, $server, $domains, $dockerComposeDomainsJson, $newSource, $giteaRepository, $requestHasHttpBasicAuth, $requestHasExposureMode): void {
             if (isset($useBuildServer)) {
                 $application->settings->is_build_server_enabled = $useBuildServer;
                 $application->settings->save();
