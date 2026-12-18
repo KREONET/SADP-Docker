@@ -19,6 +19,8 @@
     'confirmationLabel' => null,
     'shortConfirmationLabel' => null,
     'confirmWithPassword' => true,
+    // Ask for the password also when the instance turns off two-step confirmation (account security actions).
+    'alwaysConfirmPassword' => false,
     'step1ButtonText' => null,
     'step2ButtonText' => null,
     'step3ButtonText' => null,
@@ -36,9 +38,13 @@
     use Illuminate\View\ComponentSlot;
     // Two-step confirmation can no longer be disabled instance-wide.
     $disableTwoStepConfirmation = false;
+    // A name, not aria-labelledby: a random title id changes when Livewire renders the page again, and the
+    // dialog then keeps the old id and loses its name.
+    $dialogName = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $title), ENT_QUOTES)));
+    $confirmationTextId = 'confirmation-text-'.new_public_id();
     // SSO users without two-factor authentication have nothing to type: the server
     // checks that they signed in recently instead.
-    $skipPasswordConfirmation = shouldSkipPasswordConfirmation();
+    $skipPasswordConfirmation = shouldSkipPasswordConfirmation(! $alwaysConfirmPassword);
     // SSO users with two-factor authentication confirm with a current TOTP code.
     $confirmWithTotp = reauthenticationMethod() === 'totp';
     $title ??= __('Are you sure?');
@@ -233,6 +239,7 @@
                 x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
             </div>
             <div x-show="modalOpen" x-trap.inert.noscroll="modalOpen"
+                role="dialog" aria-modal="true" aria-label="{{ $dialogName }}"
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="opacity-0 scale-95"
                 x-transition:enter-end="opacity-100 scale-100"
@@ -243,7 +250,7 @@
                 style="box-shadow: 0 0 0 1px var(--coollabs-hairline), var(--shadow-modal)">
                 <header class="flex-nowrap!">
                     <h3 class="min-w-0 flex-1 truncate">{{ $title }}</h3>
-                    <button type="button" @click="modalOpen = false; resetModal()"
+                    <button type="button" @click="modalOpen = false; resetModal()" aria-label="Close"
                         class="flex size-7 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-black dark:text-fg-faint dark:hover:bg-white/[0.06] dark:hover:text-fg">
                         <x-reicon name="x" class="size-4" />
                     </button>
@@ -309,17 +316,17 @@
                                     <p class="mb-2 text-[12px] leading-5 text-neutral-500 dark:text-fg-dim">{{ $confirmationLabel }}</p>
                                     <div class="relative mb-2" x-data="{ decodedText: confirmationText }">
                                         <div class="relative">
-                                            <input type="text" x-model="decodedText" readonly class="input">
+                                            <input type="text" x-model="decodedText" readonly class="input" aria-label="Text to type">
                                             <x-copy-button resolve="decodedText"
                                                 class="absolute top-1/2 right-2 -translate-y-1/2" />
                                         </div>
                                     </div>
 
-                                    <label for="userConfirmationText"
+                                    <label for="{{ $confirmationTextId }}"
                                         class="mt-4 mb-1.5 block text-[12px] font-medium text-neutral-700 dark:text-fg-dim">
                                         {{ $shortConfirmationLabel }}
                                     </label>
-                                    <input type="text" x-model="userConfirmationText" class="input w-full">
+                                    <input type="text" id="{{ $confirmationTextId }}" x-model="userConfirmationText" class="input w-full">
                                 </div>
                             @endif
                         @endif

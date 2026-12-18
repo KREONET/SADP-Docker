@@ -4,6 +4,7 @@ use App\Exceptions\DeploymentException;
 use App\Jobs\ApplicationDeploymentJob;
 use App\Models\Application;
 use App\Models\ApplicationDeploymentQueue;
+use App\Models\ApplicationPreview;
 use App\Models\AuditEvent;
 use App\Models\Environment;
 use App\Models\InstanceSettings;
@@ -71,6 +72,8 @@ beforeEach(function () {
 
 function fakeDeployRepositoryCompose(string $compose): void
 {
+    // A deployment reads the file from its checkout; loadComposeFile() (previews on the base branch) reads it with git.
+    test()->deployCheckoutCompose = $compose;
     Process::fake(function ($process) use ($compose) {
         $command = is_array($process->command) ? implode(' ', $process->command) : $process->command;
         if (str_contains($command, 'git --version')) {
@@ -102,16 +105,28 @@ function queueHostAccessDeployment(Application $application, bool $isWebhook = f
 }
 
 /**
- * Runs only the Compose loading step of a deployment job for $deployment.
+ * Runs only the Compose loading step of a deployment job for $deployment. The checkout of the deployment has the
+ * Compose file that fakeDeployRepositoryCompose() set.
  */
-function runDeployComposeLoad(Application $application, ApplicationDeploymentQueue $deployment): void
+function runDeployComposeLoad(Application $application, ApplicationDeploymentQueue $deployment, int $pullRequestId = 0, ?ApplicationPreview $preview = null): void
 {
-    $job = (new ReflectionClass(ApplicationDeploymentJob::class))->newInstanceWithoutConstructor();
+    $outputs = collect();
+    $checkoutCompose = test()->deployCheckoutCompose;
+    $job = Mockery::mock(ApplicationDeploymentJob::class)->makePartial()->shouldAllowMockingProtectedMethods();
+    $job->shouldReceive('execute_remote_command')->andReturnUsing(function (array $command) use ($outputs, $checkoutCompose) {
+        $outputs->put($command['save'], $checkoutCompose);
+    });
     foreach ([
         'application' => $application,
         'application_deployment_queue' => $deployment,
-        'pull_request_id' => 0,
+        'pull_request_id' => $pullRequestId,
+        'preview' => $preview,
         'deployment_uuid' => $deployment->deployment_uuid,
+        'basedir' => "/artifacts/{$deployment->deployment_uuid}",
+        'workdir' => "/artifacts/{$deployment->deployment_uuid}",
+        'docker_compose_location' => '/docker-compose.yml',
+        'saved_outputs' => $outputs,
+        'server' => $application->destination->server,
     ] as $property => $value) {
         (new ReflectionProperty(ApplicationDeploymentJob::class, $property))->setValue($job, $value);
     }
@@ -136,7 +151,7 @@ test('a webhook deployment that adds host access from the repository fails witho
     fakeDeployRepositoryCompose(DEPLOY_HOST_ACCESS_COMPOSE);
 
     expect(fn () => runDeployComposeLoad($this->application, $deployment))
-        ->toThrow(DeploymentException::class, 'Deployment stopped: the Docker Compose file in the repository adds settings that give containers access to the host');
+        ->toThrow(DeploymentException::class, 'Deployment stopped: the Docker Compose file at /docker-compose.yml (branch: main) was not loaded. The Docker Compose file in the repository adds settings that give containers access to the host');
 
     $log = implode("\n", visibleDeploymentLog($deployment));
     expect($log)->toContain('Only platform administrators may give containers access to the host. Remove: web: privileged, web: volume /var/run/docker.sock')
@@ -146,6 +161,23 @@ test('a webhook deployment that adds host access from the repository fails witho
     expect($audit)->not->toBeNull()
         ->and($audit->team_id)->toBe($this->team->id);
 
+    Notification::assertSentTo($this->rootTeam, SecurityAlert::class, fn (SecurityAlert $alert): bool => $alert->type === 'container_host_access_blocked');
+});
+
+test('a pull request preview cannot add host access with the Compose file of its branch', function () {
+    $preview = ApplicationPreview::forceCreate([
+        'application_id' => $this->application->id,
+        'pull_request_id' => 7,
+        'pull_request_html_url' => 'https://github.com/coollabsio/compose-app/pull/7',
+        'is_same_repository' => true,
+    ]);
+    $deployment = queueHostAccessDeployment($this->application, isWebhook: true);
+    fakeDeployRepositoryCompose(DEPLOY_HOST_ACCESS_COMPOSE);
+
+    expect(fn () => runDeployComposeLoad($this->application, $deployment, 7, $preview))
+        ->toThrow(DeploymentException::class, 'Deployment stopped: the Docker Compose file at /docker-compose.yml (pull request #7) was not loaded. The Docker Compose file in the repository adds settings that give containers access to the host');
+
+    expect($this->application->refresh()->docker_compose_raw)->toBe(DEPLOY_SAFE_COMPOSE);
     Notification::assertSentTo($this->rootTeam, SecurityAlert::class, fn (SecurityAlert $alert): bool => $alert->type === 'container_host_access_blocked');
 });
 
@@ -224,6 +256,7 @@ test('an API deployment records the token user', function () {
         'abilities' => ['*'],
         'team_id' => $this->team->id,
     ]);
+    InstanceSettings::get()->update(['is_api_enabled' => true]);
 
     $this->withHeaders(['Authorization' => 'Bearer '.$token->getKey().'|'.$plainTextToken])
         ->postJson('/api/v1/deploy', ['uuid' => $this->application->uuid])

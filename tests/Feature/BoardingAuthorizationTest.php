@@ -8,6 +8,7 @@ use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -53,10 +54,18 @@ function actAsBoardingUser(User $user, Team $team): void
     session(['currentTeam' => $team]);
 }
 
-function demoteBoardingUser(User $user, Team $team): void
+/**
+ * A member is sent to the dashboard when the onboarding page opens, so a member reaches its actions
+ * only from a page that was opened before the user was demoted from admin.
+ */
+function boardingPageOpenedBeforeDemotion(User $member, Team $team): Testable
 {
-    $team->members()->updateExistingPivot($user->id, ['role' => 'member']);
-    $user->unsetRelation('teams');
+    $member->teams()->updateExistingPivot($team->id, ['role' => 'admin']);
+    $component = Livewire::test(Index::class);
+    $member->teams()->updateExistingPivot($team->id, ['role' => 'member']);
+    $member->unsetRelation('teams');
+
+    return $component;
 }
 
 test('root team owners and admins can select the localhost server during onboarding', function (User $user) {
@@ -102,28 +111,25 @@ test('an owner from another team cannot read the localhost server through onboar
     Livewire::test(Index::class, [
         'selectedServerType' => 'localhost',
         'selectedExistingServer' => 0,
-    ])->assertForbidden();
+    ])->assertRedirect(route('dashboard'));
 });
 
 test('unauthorized users cannot invoke localhost onboarding actions directly', function (string $role, string $method) {
-    $user = $role === 'member' ? $this->rootAdmin : $this->otherOwner;
+    $user = $role === 'member' ? $this->rootMember : $this->otherOwner;
     $team = $role === 'member' ? $this->rootTeam : $this->otherTeam;
     actAsBoardingUser($user, $team);
 
     $before = $this->localhost->fresh()->getAttributes();
 
-    $component = Livewire::test(Index::class)
+    $component = ($role === 'member' ? boardingPageOpenedBeforeDemotion($user, $team) : Livewire::test(Index::class))
         ->set('createdServer', $this->localhost);
-
-    // A member cannot mount the wizard, so use a snapshot from before demotion.
-    if ($role === 'member') {
-        demoteBoardingUser($user, $team);
-    }
 
     if ($method === 'selectProxy') {
         $component->call($method, 'none')->assertForbidden();
     } elseif ($method === 'setServerType') {
         $component->call($method, 'localhost')->assertForbidden();
+    } elseif ($role !== 'member') {
+        $component->call($method)->assertForbidden();
     } else {
         $component->set('remoteServerPort', 2222)
             ->set('remoteServerUser', 'attacker')
@@ -175,13 +181,15 @@ test('a member cannot restore a restricted onboarding selection', function () {
 });
 
 test('a member cannot use a restricted onboarding selection', function () {
-    actAsBoardingUser($this->otherOwner, $this->otherTeam);
+    $member = User::factory()->create();
+    $member->teams()->attach($this->otherTeam, ['role' => 'member']);
+    $this->otherTeam->update(['show_boarding' => false]);
+    actAsBoardingUser($member, $this->otherTeam);
 
-    $component = Livewire::test(Index::class)
-        ->set('selectedExistingPrivateKey', $this->otherKey->id);
-    demoteBoardingUser($this->otherOwner, $this->otherTeam);
-
-    $component->call('selectExistingPrivateKey')->assertForbidden();
+    boardingPageOpenedBeforeDemotion($member, $this->otherTeam)
+        ->set('selectedExistingPrivateKey', $this->otherKey->id)
+        ->call('selectExistingPrivateKey')
+        ->assertForbidden();
 });
 
 test('an owner can select an existing onboarding resource', function () {
@@ -260,21 +268,35 @@ test('a hydrated private key model from another team is rejected before use', fu
 
     Livewire::test(Index::class)
         ->set('createdPrivateKey', $this->otherKey)
-        ->set('privateKey', $this->otherKey->private_key)
-        ->set('remoteServerName', 'Injected key server')
-        ->set('remoteServerHost', '192.0.2.50')
-        ->set('remoteServerPort', 22)
-        ->set('remoteServerUser', 'root')
-        ->call('saveServer');
-})->throws(ModelNotFoundException::class);
+        ->call('saveServer')
+        ->assertForbidden();
+
+    expect(Server::query()->where('private_key_id', $this->otherKey->id)->where('team_id', $this->rootTeam->id)->exists())->toBeFalse();
+});
 
 test('members cannot directly create projects through onboarding', function () {
-    actAsBoardingUser($this->rootAdmin, $this->rootTeam);
+    actAsBoardingUser($this->rootMember, $this->rootTeam);
 
-    $component = Livewire::test(Index::class);
-    demoteBoardingUser($this->rootAdmin, $this->rootTeam);
-
-    $component->call('createNewProject')->assertForbidden();
+    boardingPageOpenedBeforeDemotion($this->rootMember, $this->rootTeam)
+        ->call('createNewProject')
+        ->assertForbidden();
 
     expect($this->rootTeam->projects()->count())->toBe(0);
+});
+
+test('a member cannot list the private keys of the team through the remote server step', function () {
+    actAsBoardingUser($this->rootMember, $this->rootTeam);
+    $component = boardingPageOpenedBeforeDemotion($this->rootMember, $this->rootTeam);
+
+    $component->call('setServerType', 'remote')
+        ->assertForbidden();
+});
+
+test('an owner lists the private keys of the team through the remote server step', function () {
+    actAsBoardingUser($this->otherOwner, $this->otherTeam);
+
+    Livewire::test(Index::class)
+        ->call('setServerType', 'remote')
+        ->assertOk()
+        ->assertSet('selectedExistingPrivateKey', $this->otherKey->id);
 });

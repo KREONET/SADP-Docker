@@ -5,17 +5,23 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
+use App\Http\Middleware\ForgetStaleTwoFactorChallenge;
 use App\Models\OauthSetting;
 use App\Models\User;
 use App\Services\Auth\OauthLoginService;
 use App\Support\PasskeyRelyingParty;
 use App\Support\RootSetupWindow;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedPasswordResetResponseContract;
 use Laravel\Fortify\Contracts\RegisterResponse;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -36,6 +42,13 @@ class FortifyServiceProvider extends ServiceProvider
                 return redirect(RouteServiceProvider::HOME);
             }
         });
+
+        // The broker reports an unknown address and a wrong token separately. Answer both alike,
+        // so that the reset form does not reveal which addresses have an account.
+        $this->app->bind(
+            FailedPasswordResetResponseContract::class,
+            fn () => new FailedPasswordResetResponse(Password::INVALID_TOKEN)
+        );
     }
 
     /**
@@ -143,6 +156,15 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
 
+        // The password confirmation shares the limit on wrong guesses with the other checks of the current password.
+        Fortify::confirmPasswordsUsing(function (User $user, ?string $password): bool {
+            if ($throttleMessage = currentUserPasswordThrottleMessage()) {
+                throw ValidationException::withMessages(['password' => $throttleMessage])->status(429);
+            }
+
+            return checkCurrentUserPassword($password);
+        });
+
         Fortify::confirmPasswordView(function () {
             return view('auth.confirm-password', [
                 'can_confirm_with_passkey' => PasskeyRelyingParty::isAvailable()
@@ -152,6 +174,12 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::twoFactorChallengeView(function () {
             return view('auth.two-factor-challenge');
+        });
+
+        // Password and OAuth logins both dispatch this event when they open a challenge.
+        // ForgetStaleTwoFactorChallenge ends the challenge when the password changes.
+        Event::listen(TwoFactorAuthenticationChallenged::class, function (TwoFactorAuthenticationChallenged $event): void {
+            session()->put('login.password_hash', ForgetStaleTwoFactorChallenge::passwordHash($event->user));
         });
     }
 

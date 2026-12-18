@@ -80,7 +80,7 @@ class Member extends Component
             $previousRole = $this->getMemberRole();
             DB::transaction(function () use ($teamId): void {
                 $this->member->teams()->detach($teamId);
-                RevokeUserTeamTokens::forUserTeam($this->member, $teamId);
+                RevokeUserTeamTokens::forUserTeam($this->member, $teamId, 'removed_from_team');
                 $this->member->clearStoredTeamIfMatches($teamId);
             });
             auditLog('ui.team_member.removed', [
@@ -126,7 +126,7 @@ class Member extends Component
                 : ['role' => $role->value]);
             // A promotion keeps the tokens: the API checks the abilities against the role on each request.
             if ($role->lt($previousRole)) {
-                RevokeUserTeamTokens::forUserTeam($this->member, $teamId);
+                RevokeUserTeamTokens::forUserTeam($this->member, $teamId, 'role_lowered');
             }
         });
         auditLog('ui.team_member.role_updated', [

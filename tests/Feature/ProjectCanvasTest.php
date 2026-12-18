@@ -111,7 +111,7 @@ test('members see the project canvases but cannot edit them', function () {
         ->assertJsonPath('can_move_groups', true);
 });
 
-test('the project canvas is out of reach from another team', function () {
+test('the project canvas API is out of reach from another session team, and a direct link switches to the project team', function () {
     $otherTeam = Team::factory()->create(['show_boarding' => false]);
     $member = User::factory()->create();
     $otherTeam->members()->attach($member->id, ['role' => 'owner']);

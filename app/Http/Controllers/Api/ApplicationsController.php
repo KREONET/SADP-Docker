@@ -34,9 +34,11 @@ use App\Support\ContainerPrivilegePolicy;
 use App\Support\DomainPortOverrides;
 use App\Support\ForceHttpsPolicy;
 use App\Support\ValidationPatterns;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -278,20 +280,34 @@ class ApplicationsController extends Controller
     /**
      * Container names honor custom_internal_name only with consistent container naming, so reject a name sent while the request turns it off.
      */
-    private function customInternalNameValidationResponse(array $settings): ?JsonResponse
+    private function customInternalNameValidationResponse(array $settings, Server $server, ?Application $application = null): ?JsonResponse
     {
-        if (! filled($settings['custom_internal_name'] ?? null) || ($settings['is_consistent_container_name_enabled'] ?? true)) {
+        $name = $settings['custom_internal_name'] ?? null;
+        if (! filled($name)) {
             return null;
         }
+        if (! ($settings['is_consistent_container_name_enabled'] ?? true)) {
+            return response()->json([
+                'message' => 'Validation failed.',
+                'errors' => ['custom_internal_name' => ['Set is_consistent_container_name_enabled to true to use custom_internal_name. Coolify ignores the custom internal name while consistent container naming is turned off.']],
+            ], 422);
+        }
+        // A deployment removes the container with this name, so it must be free on the server.
+        if (is_string($name) && $name !== $application?->settings->custom_internal_name && ApplicationSetting::isContainerNamePrefixInUse($name, $server, $application?->id)) {
+            return response()->json([
+                'message' => 'Validation failed.',
+                'errors' => ['custom_internal_name' => ['This custom container name is already in use by another application on this server.']],
+            ], 422);
+        }
 
-        return response()->json([
-            'message' => 'Validation failed.',
-            'errors' => ['custom_internal_name' => ['Set is_consistent_container_name_enabled to true to use custom_internal_name. Coolify ignores the custom internal name while consistent container naming is turned off.']],
-        ], 422);
+        return null;
     }
 
     private function sharedImageNameValidationResponse(Application $application): ?JsonResponse
     {
+        if ($application->applicationUsingSameImageOutsideAccess(auth()->user())) {
+            return response()->json(['message' => $application->imageOutsideAccessMessage()], 403);
+        }
         $otherApplication = $application->otherApplicationBuildingSameImage();
         if (! $otherApplication) {
             return null;
@@ -557,7 +573,7 @@ class ApplicationsController extends Controller
                             'is_raw_compose_deployment_enabled' => ['type' => 'boolean', 'description' => 'Deploy the raw Docker Compose definition.'],
                             'is_log_drain_enabled' => ['type' => 'boolean', 'description' => 'Enable log drain for the application.'],
                             'is_gpu_enabled' => ['type' => 'boolean', 'description' => 'Enable GPU support.'],
-                            'gpu_driver' => ['type' => 'string', 'nullable' => true, 'description' => 'GPU driver name.'],
+                            'gpu_driver' => ['type' => 'string', 'description' => 'GPU driver name.'],
                             'gpu_count' => ['type' => 'string', 'nullable' => true, 'description' => 'Number of GPUs to allocate.'],
                             'gpu_device_ids' => ['type' => 'string', 'nullable' => true, 'description' => 'Comma-separated GPU device IDs.'],
                             'gpu_options' => ['type' => 'string', 'nullable' => true, 'description' => 'Additional GPU options.'],
@@ -772,7 +788,7 @@ class ApplicationsController extends Controller
                             'is_raw_compose_deployment_enabled' => ['type' => 'boolean', 'description' => 'Deploy the raw Docker Compose definition.'],
                             'is_log_drain_enabled' => ['type' => 'boolean', 'description' => 'Enable log drain for the application.'],
                             'is_gpu_enabled' => ['type' => 'boolean', 'description' => 'Enable GPU support.'],
-                            'gpu_driver' => ['type' => 'string', 'nullable' => true, 'description' => 'GPU driver name.'],
+                            'gpu_driver' => ['type' => 'string', 'description' => 'GPU driver name.'],
                             'gpu_count' => ['type' => 'string', 'nullable' => true, 'description' => 'Number of GPUs to allocate.'],
                             'gpu_device_ids' => ['type' => 'string', 'nullable' => true, 'description' => 'Comma-separated GPU device IDs.'],
                             'gpu_options' => ['type' => 'string', 'nullable' => true, 'description' => 'Additional GPU options.'],
@@ -991,7 +1007,7 @@ class ApplicationsController extends Controller
                             'is_raw_compose_deployment_enabled' => ['type' => 'boolean', 'description' => 'Deploy the raw Docker Compose definition.'],
                             'is_log_drain_enabled' => ['type' => 'boolean', 'description' => 'Enable log drain for the application.'],
                             'is_gpu_enabled' => ['type' => 'boolean', 'description' => 'Enable GPU support.'],
-                            'gpu_driver' => ['type' => 'string', 'nullable' => true, 'description' => 'GPU driver name.'],
+                            'gpu_driver' => ['type' => 'string', 'description' => 'GPU driver name.'],
                             'gpu_count' => ['type' => 'string', 'nullable' => true, 'description' => 'Number of GPUs to allocate.'],
                             'gpu_device_ids' => ['type' => 'string', 'nullable' => true, 'description' => 'Comma-separated GPU device IDs.'],
                             'gpu_options' => ['type' => 'string', 'nullable' => true, 'description' => 'Additional GPU options.'],
@@ -1205,7 +1221,7 @@ class ApplicationsController extends Controller
                             'is_raw_compose_deployment_enabled' => ['type' => 'boolean', 'description' => 'Deploy the raw Docker Compose definition.'],
                             'is_log_drain_enabled' => ['type' => 'boolean', 'description' => 'Enable log drain for the application.'],
                             'is_gpu_enabled' => ['type' => 'boolean', 'description' => 'Enable GPU support.'],
-                            'gpu_driver' => ['type' => 'string', 'nullable' => true, 'description' => 'GPU driver name.'],
+                            'gpu_driver' => ['type' => 'string', 'description' => 'GPU driver name.'],
                             'gpu_count' => ['type' => 'string', 'nullable' => true, 'description' => 'Number of GPUs to allocate.'],
                             'gpu_device_ids' => ['type' => 'string', 'nullable' => true, 'description' => 'Comma-separated GPU device IDs.'],
                             'gpu_options' => ['type' => 'string', 'nullable' => true, 'description' => 'Additional GPU options.'],
@@ -1390,7 +1406,7 @@ class ApplicationsController extends Controller
                             'is_raw_compose_deployment_enabled' => ['type' => 'boolean', 'description' => 'Deploy the raw Docker Compose definition.'],
                             'is_log_drain_enabled' => ['type' => 'boolean', 'description' => 'Enable log drain for the application.'],
                             'is_gpu_enabled' => ['type' => 'boolean', 'description' => 'Enable GPU support.'],
-                            'gpu_driver' => ['type' => 'string', 'nullable' => true, 'description' => 'GPU driver name.'],
+                            'gpu_driver' => ['type' => 'string', 'description' => 'GPU driver name.'],
                             'gpu_count' => ['type' => 'string', 'nullable' => true, 'description' => 'Number of GPUs to allocate.'],
                             'gpu_device_ids' => ['type' => 'string', 'nullable' => true, 'description' => 'Comma-separated GPU device IDs.'],
                             'gpu_options' => ['type' => 'string', 'nullable' => true, 'description' => 'Additional GPU options.'],
@@ -1571,7 +1587,7 @@ class ApplicationsController extends Controller
                             'is_raw_compose_deployment_enabled' => ['type' => 'boolean', 'description' => 'Deploy the raw Docker Compose definition.'],
                             'is_log_drain_enabled' => ['type' => 'boolean', 'description' => 'Enable log drain for the application.'],
                             'is_gpu_enabled' => ['type' => 'boolean', 'description' => 'Enable GPU support.'],
-                            'gpu_driver' => ['type' => 'string', 'nullable' => true, 'description' => 'GPU driver name.'],
+                            'gpu_driver' => ['type' => 'string', 'description' => 'GPU driver name.'],
                             'gpu_count' => ['type' => 'string', 'nullable' => true, 'description' => 'Number of GPUs to allocate.'],
                             'gpu_device_ids' => ['type' => 'string', 'nullable' => true, 'description' => 'Comma-separated GPU device IDs.'],
                             'gpu_options' => ['type' => 'string', 'nullable' => true, 'description' => 'Additional GPU options.'],
@@ -1717,7 +1733,7 @@ class ApplicationsController extends Controller
         if ($type !== 'public' && $request->hasAny(['git_https_username', 'git_https_password'])) {
             return response()->json([
                 'message' => 'Validation failed.',
-                'errors' => ['git_https_password' => 'HTTPS credentials can only be used with a public or custom Git host repository (POST /applications/public).'],
+                'errors' => ['git_https_password' => ['HTTPS credentials can only be used with a public or custom Git host repository (POST /applications/public).']],
             ], 422);
         }
 
@@ -1731,7 +1747,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'docker_compose_raw' => $e->getMessage(),
+                        'docker_compose_raw' => [$e->getMessage()],
                     ],
                 ], 422);
             }
@@ -1783,7 +1799,7 @@ class ApplicationsController extends Controller
             return response()->json([
                 'message' => 'Validation failed.',
                 'errors' => [
-                    'is_raw_compose_deployment_enabled' => 'Raw compose deployment can only be enabled for Docker Compose applications.',
+                    'is_raw_compose_deployment_enabled' => ['Raw compose deployment can only be enabled for Docker Compose applications.'],
                 ],
             ], 422);
         }
@@ -1793,7 +1809,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'custom_nginx_configuration' => 'The custom_nginx_configuration should be base64 encoded.',
+                        'custom_nginx_configuration' => ['The custom_nginx_configuration should be base64 encoded.'],
                     ],
                 ], 422);
             }
@@ -1802,7 +1818,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'custom_nginx_configuration' => 'The custom_nginx_configuration should be base64 encoded.',
+                        'custom_nginx_configuration' => ['The custom_nginx_configuration should be base64 encoded.'],
                     ],
                 ], 422);
             }
@@ -1828,6 +1844,9 @@ class ApplicationsController extends Controller
             return response()->json(['message' => 'Server not found.'], 404);
         }
         $this->authorize('placeResource', [$server, $teamId]);
+        if ($request->boolean('use_build_server')) {
+            $this->authorize('useBuildServers', $environment);
+        }
         if (! $server->canHostResources()) {
             return response()->json([
                 'message' => 'Validation failed.',
@@ -1848,7 +1867,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'destination_uuid' => 'Provided destination_uuid does not belong to the specified server.',
+                        'destination_uuid' => ['Provided destination_uuid does not belong to the specified server.'],
                     ],
                 ], 422);
             }
@@ -1856,7 +1875,7 @@ class ApplicationsController extends Controller
         if ($prefixValidation = $this->containerNamePrefixValidationResponse($applicationSettings, $destination->server)) {
             return $prefixValidation;
         }
-        if ($internalNameValidation = $this->customInternalNameValidationResponse($applicationSettings)) {
+        if ($internalNameValidation = $this->customInternalNameValidationResponse($applicationSettings, $destination->server)) {
             return $internalNameValidation;
         }
         if ($type === 'public') {
@@ -1864,7 +1883,7 @@ class ApplicationsController extends Controller
                 'git_repository' => ['string', 'required', new ValidGitRepositoryUrl],
                 'git_branch' => ['string', 'required', new ValidGitBranch],
                 'build_pack' => ['required', Rule::enum(BuildPackTypes::class)],
-                'ports_exposes' => 'string|regex:/^(\d+)(,\d+)*$/|nullable',
+                'ports_exposes' => ['nullable', ...ValidationPatterns::exposedPortsRules()],
                 'docker_compose_domains' => 'array|nullable',
                 'docker_compose_domains.*' => 'array:name,domain,redirect',
                 'docker_compose_domains.*.name' => 'string|required',
@@ -1893,7 +1912,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'domains' => 'The domains field cannot be used for dockercompose applications. Use docker_compose_domains instead to set domains for individual services.',
+                        'domains' => ['The domains field cannot be used for dockercompose applications. Use docker_compose_domains instead to set domains for individual services.'],
                     ],
                 ], 422);
             }
@@ -1956,7 +1975,7 @@ class ApplicationsController extends Controller
                     if (isset($result['error'])) {
                         return response()->json([
                             'message' => 'Validation failed.',
-                            'errors' => ['docker_compose_domains' => $result['error']],
+                            'errors' => ['docker_compose_domains' => [$result['error']]],
                         ], 422);
                     }
 
@@ -1996,14 +2015,14 @@ class ApplicationsController extends Controller
                 if ($git_host === 'github.com') {
                     return response()->json([
                         'message' => 'Validation failed.',
-                        'errors' => ['git_https_password' => 'HTTPS credentials are not used for github.com. Use a GitHub App (POST /applications/private-github-app) for a private GitHub repository.'],
+                        'errors' => ['git_https_password' => ['HTTPS credentials are not used for github.com. Use a GitHub App (POST /applications/private-github-app) for a private GitHub repository.']],
                     ], 422);
                 }
                 $application->git_https_password = $request->input('git_https_password');
             } elseif ($request->filled('git_https_username')) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['git_https_password' => 'The git_https_password is required with git_https_username.'],
+                    'errors' => ['git_https_password' => ['The git_https_password is required with git_https_username.']],
                 ], 422);
             }
             if ($git_host === 'github.com') {
@@ -2115,7 +2134,7 @@ class ApplicationsController extends Controller
                 'git_repository' => 'string|required',
                 'git_branch' => ['string', 'required', new ValidGitBranch],
                 'build_pack' => ['required', Rule::enum(BuildPackTypes::class)],
-                'ports_exposes' => 'string|regex:/^(\d+)(,\d+)*$/|nullable',
+                'ports_exposes' => ['nullable', ...ValidationPatterns::exposedPortsRules()],
                 $sourceUuidField => 'string|required',
                 'watch_paths' => 'string|nullable',
                 'docker_compose_domains' => 'array|nullable',
@@ -2141,7 +2160,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'domains' => 'The domains field cannot be used for dockercompose applications. Use docker_compose_domains instead to set domains for individual services.',
+                        'domains' => ['The domains field cannot be used for dockercompose applications. Use docker_compose_domains instead to set domains for individual services.'],
                     ],
                 ], 422);
             }
@@ -2157,7 +2176,7 @@ class ApplicationsController extends Controller
             if ($return instanceof JsonResponse) {
                 return $return;
             }
-            $this->authorize('useTeamCredentials');
+            $this->authorize('useTeamCredentials', $environment);
             $sourceRepository = $type === 'private-gh-app'
                 ? $this->githubAppRepository($request->github_app_uuid, $request->git_repository, $teamId)
                 : $this->giteaAppRepository($this->teamSourceByUuid(GiteaApp::class, $request->gitea_app_uuid, $teamId), $request->git_repository);
@@ -2218,7 +2237,7 @@ class ApplicationsController extends Controller
                     if (isset($result['error'])) {
                         return response()->json([
                             'message' => 'Validation failed.',
-                            'errors' => ['docker_compose_domains' => $result['error']],
+                            'errors' => ['docker_compose_domains' => [$result['error']]],
                         ], 422);
                     }
 
@@ -2355,7 +2374,7 @@ class ApplicationsController extends Controller
                 'git_repository' => ['string', 'required', new ValidGitRepositoryUrl],
                 'git_branch' => ['string', 'required', new ValidGitBranch],
                 'build_pack' => ['required', Rule::enum(BuildPackTypes::class)],
-                'ports_exposes' => 'string|regex:/^(\d+)(,\d+)*$/|nullable',
+                'ports_exposes' => ['nullable', ...ValidationPatterns::exposedPortsRules()],
                 'private_key_uuid' => 'string|required',
                 'watch_paths' => 'string|nullable',
                 'docker_compose_domains' => 'array|nullable',
@@ -2383,7 +2402,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'domains' => 'The domains field cannot be used for dockercompose applications. Use docker_compose_domains instead to set domains for individual services.',
+                        'domains' => ['The domains field cannot be used for dockercompose applications. Use docker_compose_domains instead to set domains for individual services.'],
                     ],
                 ], 422);
             }
@@ -2402,7 +2421,8 @@ class ApplicationsController extends Controller
             if (! $privateKey) {
                 return response()->json(['message' => 'Private Key not found.'], 404);
             }
-            $this->authorize('useTeamCredentials');
+            $this->authorize('useTeamCredentials', $environment);
+            $this->authorize('useAsDeployKey', $privateKey);
 
             $application = new Application;
             removeUnnecessaryFieldsFromRequest($request);
@@ -2456,7 +2476,7 @@ class ApplicationsController extends Controller
                     if (isset($result['error'])) {
                         return response()->json([
                             'message' => 'Validation failed.',
-                            'errors' => ['docker_compose_domains' => $result['error']],
+                            'errors' => ['docker_compose_domains' => [$result['error']]],
                         ], 422);
                     }
 
@@ -2608,7 +2628,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'dockerfile' => 'The dockerfile should be base64 encoded.',
+                        'dockerfile' => ['The dockerfile should be base64 encoded.'],
                     ],
                 ], 422);
             }
@@ -2617,22 +2637,18 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'dockerfile' => 'The dockerfile should be base64 encoded.',
+                        'dockerfile' => ['The dockerfile should be base64 encoded.'],
                     ],
                 ], 422);
             }
-            $dockerFile = base64_decode($request->dockerfile);
             removeUnnecessaryFieldsFromRequest($request);
-
-            $port = get_port_from_dockerfile($request->dockerfile);
-            if (! $port) {
-                $port = 80;
-            }
 
             $application = new Application;
             $application->fill($request->only($allowedFields));
             $application->fqdn = $fqdn;
-            $application->ports_exposes = $port;
+            $application->ports_exposes = $request->filled('ports_exposes')
+                ? $request->ports_exposes
+                : (string) (get_port_from_dockerfile($dockerFile) ?? 80);
             $application->build_pack = 'dockerfile';
             $application->dockerfile = $dockerFile;
             $application->destination_id = $destination->id;
@@ -2723,7 +2739,7 @@ class ApplicationsController extends Controller
             $validationRules = [
                 'docker_registry_image_name' => ['required', 'string', 'max:255', new DockerImageFormat(allowVariableTag: true)],
                 'docker_registry_image_tag' => ValidationPatterns::dockerImageTagRules(),
-                'ports_exposes' => 'string|regex:/^(\d+)(,\d+)*$/|nullable',
+                'ports_exposes' => ['nullable', ...ValidationPatterns::exposedPortsRules()],
             ];
             $validationRules = array_merge(sharedDataApplications(), $validationRules);
             $validator = customApiValidator($request->all(), $validationRules);
@@ -3225,7 +3241,7 @@ class ApplicationsController extends Controller
             } catch (\Throwable) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['docker_compose_domains' => 'The Docker Compose configuration could not be parsed.'],
+                    'errors' => ['docker_compose_domains' => ['The Docker Compose configuration could not be parsed.']],
                 ], 422);
             }
 
@@ -3233,7 +3249,7 @@ class ApplicationsController extends Controller
             if (! is_array($services) || $services === []) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['docker_compose_domains' => 'The Docker Compose configuration must define at least one service.'],
+                    'errors' => ['docker_compose_domains' => ['The Docker Compose configuration must define at least one service.']],
                 ], 422);
             }
 
@@ -3246,7 +3262,7 @@ class ApplicationsController extends Controller
             if ($requestedServices->diff($composeServices)->isNotEmpty()) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['docker_compose_domains' => 'One or more Docker Compose services are invalid.'],
+                    'errors' => ['docker_compose_domains' => ['One or more Docker Compose services are invalid.']],
                 ], 422);
             }
 
@@ -3286,7 +3302,7 @@ class ApplicationsController extends Controller
             return response()->json([
                 'message' => 'Validation failed.',
                 'errors' => [
-                    $isCompose ? 'docker_compose_domains' : 'domains' => 'The same domain cannot be configured more than once.',
+                    $isCompose ? 'docker_compose_domains' : 'domains' => ['The same domain cannot be configured more than once.'],
                 ],
             ], 422);
         }
@@ -3309,7 +3325,7 @@ class ApplicationsController extends Controller
         if (isset($conflicts['error'])) {
             return response()->json([
                 'message' => 'Validation failed.',
-                'errors' => [$isCompose ? 'docker_compose_domains' : 'domains' => $conflicts['error']],
+                'errors' => [$isCompose ? 'docker_compose_domains' : 'domains' => [$conflicts['error']]],
             ], 422);
         }
         if ($conflicts['hasConflicts'] && ! $request->boolean('force_domain_override')) {
@@ -3456,7 +3472,7 @@ class ApplicationsController extends Controller
 
         if (! $application) {
             return response()->json([
-                'message' => 'Application not found',
+                'message' => 'Application not found.',
             ], 404);
         }
 
@@ -3619,7 +3635,7 @@ class ApplicationsController extends Controller
                             'is_raw_compose_deployment_enabled' => ['type' => 'boolean', 'description' => 'Deploy the raw Docker Compose definition.'],
                             'is_log_drain_enabled' => ['type' => 'boolean', 'description' => 'Enable log drain for the application.'],
                             'is_gpu_enabled' => ['type' => 'boolean', 'description' => 'Enable GPU support.'],
-                            'gpu_driver' => ['type' => 'string', 'nullable' => true, 'description' => 'GPU driver name.'],
+                            'gpu_driver' => ['type' => 'string', 'description' => 'GPU driver name.'],
                             'gpu_count' => ['type' => 'string', 'nullable' => true, 'description' => 'Number of GPUs to allocate.'],
                             'gpu_device_ids' => ['type' => 'string', 'nullable' => true, 'description' => 'Comma-separated GPU device IDs.'],
                             'gpu_options' => ['type' => 'string', 'nullable' => true, 'description' => 'Additional GPU options.'],
@@ -3715,12 +3731,16 @@ class ApplicationsController extends Controller
         $application = Application::ownedByCurrentTeamAPI($teamId)->where('uuid', $request->route('uuid'))->first();
         if (! $application) {
             return response()->json([
-                'message' => 'Application not found',
+                'message' => 'Application not found.',
             ], 404);
         }
 
         $this->authorize('update', $application);
         $settingsBefore = $application->settings->getAttributes();
+
+        if ($request->boolean('use_build_server') && ! $application->settings->is_build_server_enabled) {
+            $this->authorize('useBuildServers', $application);
+        }
 
         if ($request->has('redact_all_env_values_in_logs') || $request->has('include_coolify_default_variables')) {
             $this->authorize('manageEnvironment', $application);
@@ -3749,16 +3769,22 @@ class ApplicationsController extends Controller
             'docker_compose_domains.*.domain' => ValidationPatterns::applicationDomainRules(),
             'docker_compose_domains.*.redirect' => 'nullable|string|in:www,non-www,both',
             'custom_nginx_configuration' => 'string|nullable',
-            'is_http_basic_auth_enabled' => 'boolean|nullable',
+            'is_http_basic_auth_enabled' => 'boolean',
             'is_preview_deployments_enabled' => 'boolean|nullable',
             'http_basic_auth_username' => 'string',
             // bcrypt ignores everything after 72 bytes. Labels for Traefik always use bcrypt and are also generated on
             // Caddy servers when "Labels for all supported proxies" is selected, so that the proxy can be switched easily.
             'http_basic_auth_password' => 'string|max:72',
             'include_source_commit_in_build' => 'boolean',
-            'ports_exposes' => 'nullable|string|regex:/^(\d+)(,\d+)*$/',
+            'ports_exposes' => ['nullable', ...ValidationPatterns::exposedPortsRules()],
         ];
         $validationRules = array_merge(sharedDataApplications($application), $validationRules);
+        // A token without read:sensitive reads the repository URL without its credentials. Sending it back keeps them.
+        // A token that reads them gets the full URL, so the URL without credentials removes them.
+        if ($request->has('git_repository') && ! canReadResourceSecretsFromApi($application) && $request->input('git_repository') !== $application->git_repository
+            && $request->input('git_repository') === gitUrlWithoutCredentials($application->git_repository)) {
+            $request->merge(['git_repository' => $application->git_repository]);
+        }
         // A change of Gitea source checks the repository against the Gitea instance below.
         if ($request->input('git_repository') !== $application->git_repository && ! $request->has('gitea_app_uuid')) {
             $validationRules['git_repository'] = ['string', new ValidGitRepositoryUrl(allowRepositoryPath: true)];
@@ -3769,26 +3795,12 @@ class ApplicationsController extends Controller
         ];
         $validator = Validator::make($request->all(), $validationRules, $validationMessages);
 
-        // Validate ports_exposes
-        if ($request->filled('ports_exposes')) {
-            $ports = explode(',', $request->ports_exposes);
-            foreach ($ports as $port) {
-                if (! is_numeric($port) || (int) $port < 1 || (int) $port > 65535) {
-                    return response()->json([
-                        'message' => 'Validation failed.',
-                        'errors' => [
-                            'ports_exposes' => 'The ports_exposes should be a comma separated list of numbers.',
-                        ],
-                    ], 422);
-                }
-            }
-        }
         if ($request->has('custom_nginx_configuration') && ! is_null($request->custom_nginx_configuration)) {
             if (! isBase64Encoded($request->custom_nginx_configuration)) {
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'custom_nginx_configuration' => 'The custom_nginx_configuration should be base64 encoded.',
+                        'custom_nginx_configuration' => ['The custom_nginx_configuration should be base64 encoded.'],
                     ],
                 ], 422);
             }
@@ -3797,7 +3809,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'custom_nginx_configuration' => 'The custom_nginx_configuration should be base64 encoded.',
+                        'custom_nginx_configuration' => ['The custom_nginx_configuration should be base64 encoded.'],
                     ],
                 ], 422);
             }
@@ -3810,7 +3822,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'dockerfile' => 'The dockerfile can only be updated for applications created from a Dockerfile.',
+                        'dockerfile' => ['The dockerfile can only be updated for applications created from a Dockerfile.'],
                     ],
                 ], 422);
             }
@@ -3819,7 +3831,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'dockerfile' => 'The dockerfile should be base64 encoded.',
+                        'dockerfile' => ['The dockerfile should be base64 encoded.'],
                     ],
                 ], 422);
             }
@@ -3849,7 +3861,7 @@ class ApplicationsController extends Controller
         if ($request->has('github_app_uuid') && $request->has('gitea_app_uuid')) {
             return response()->json([
                 'message' => 'Validation failed.',
-                'errors' => ['gitea_app_uuid' => 'Send only one of github_app_uuid or gitea_app_uuid.'],
+                'errors' => ['gitea_app_uuid' => ['Send only one of github_app_uuid or gitea_app_uuid.']],
             ], 422);
         }
         foreach (['github_app_uuid' => GithubApp::class, 'gitea_app_uuid' => GiteaApp::class] as $sourceUuidField => $sourceClass) {
@@ -3860,7 +3872,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        $sourceUuidField => "The {$sourceUuidField} can only be changed for applications deployed from a Git source or public repository.",
+                        $sourceUuidField => ["The {$sourceUuidField} can only be changed for applications deployed from a Git source or public repository."],
                     ],
                 ], 422);
             }
@@ -3885,13 +3897,13 @@ class ApplicationsController extends Controller
             if ($application->deploymentType() !== 'other') {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['git_https_password' => 'HTTPS credentials can only be used by applications that clone a repository without a Git source or deploy key.'],
+                    'errors' => ['git_https_password' => ['HTTPS credentials can only be used by applications that clone a repository without a Git source or deploy key.']],
                 ], 422);
             }
             if ($request->filled('git_https_username') && ! $request->filled('git_https_password') && blank($application->git_https_password)) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['git_https_password' => 'The git_https_password is required with git_https_username.'],
+                    'errors' => ['git_https_password' => ['The git_https_password is required with git_https_username.']],
                 ], 422);
             }
         }
@@ -3908,7 +3920,7 @@ class ApplicationsController extends Controller
         if ($requestedImage->isDirty(['docker_registry_image_name', 'build_pack']) && $imageNameValidation = $this->sharedImageNameValidationResponse($requestedImage)) {
             return $imageNameValidation;
         }
-        if ($internalNameValidation = $this->customInternalNameValidationResponse($applicationSettings)) {
+        if ($internalNameValidation = $this->customInternalNameValidationResponse($applicationSettings, $application->destination->server, $application)) {
             return $internalNameValidation;
         }
         $requestedBuildPack = $request->input('build_pack', $application->build_pack);
@@ -3916,7 +3928,7 @@ class ApplicationsController extends Controller
             return response()->json([
                 'message' => 'Validation failed.',
                 'errors' => [
-                    'is_raw_compose_deployment_enabled' => 'Raw compose deployment can only be enabled for Docker Compose applications.',
+                    'is_raw_compose_deployment_enabled' => ['Raw compose deployment can only be enabled for Docker Compose applications.'],
                 ],
             ], 422);
         }
@@ -3956,7 +3968,7 @@ class ApplicationsController extends Controller
             return response()->json([
                 'message' => 'Validation failed.',
                 'errors' => [
-                    'domains' => 'The domains field cannot be used for dockercompose applications. Use docker_compose_domains instead to set domains for individual services.',
+                    'domains' => ['The domains field cannot be used for dockercompose applications. Use docker_compose_domains instead to set domains for individual services.'],
                 ],
             ], 422);
         }
@@ -3981,7 +3993,7 @@ class ApplicationsController extends Controller
             if (isset($result['error'])) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['domains' => $result['error']],
+                    'errors' => ['domains' => [$result['error']]],
                 ], 422);
             }
 
@@ -4001,7 +4013,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'docker_compose_domains' => 'Cannot set docker_compose_domains without docker_compose_raw. Reload the compose file from the git repository first.',
+                        'docker_compose_domains' => ['Cannot set docker_compose_domains without docker_compose_raw. Reload the compose file from the git repository first.'],
                     ],
                 ], 422);
             }
@@ -4051,7 +4063,7 @@ class ApplicationsController extends Controller
                 if (isset($result['error'])) {
                     return response()->json([
                         'message' => 'Validation failed.',
-                        'errors' => ['docker_compose_domains' => $result['error']],
+                        'errors' => ['docker_compose_domains' => [$result['error']]],
                     ], 422);
                 }
 
@@ -4094,103 +4106,106 @@ class ApplicationsController extends Controller
         $isContainerLabelEscapeEnabled = $request->boolean('is_container_label_escape_enabled');
         $isPreserveRepositoryEnabled = $request->boolean('is_preserve_repository_enabled');
         $includeSourceCommitInBuild = $request->boolean('include_source_commit_in_build');
-        if (isset($useBuildServer)) {
-            $application->settings->is_build_server_enabled = $useBuildServer;
-            $application->settings->save();
-        }
-        if (isset($useBuildSecrets)) {
-            $application->settings->use_build_secrets = $useBuildSecrets;
-            $application->settings->save();
-        }
-
-        if (isset($isStatic)) {
-            $application->settings->is_static = $isStatic;
-            $application->settings->save();
-        }
-
-        if (isset($isSpa)) {
-            $application->settings->is_spa = $isSpa;
-            $application->settings->save();
-        }
-
-        if (isset($isAutoDeployEnabled)) {
-            $application->settings->is_auto_deploy_enabled = $isAutoDeployEnabled;
-            $application->settings->save();
-        }
-
-        if (isset($isForceHttpsEnabled)) {
-            $application->settings->is_force_https_enabled = $isForceHttpsEnabled;
-            $application->settings->save();
-        }
-
-        if (isset($isPreviewDeploymentsEnabled)) {
-            $application->settings->is_preview_deployments_enabled = $isPreviewDeploymentsEnabled;
-            $application->settings->save();
-        }
-
-        if (isset($connectToDockerNetwork)) {
-            $application->settings->connect_to_docker_network = $connectToDockerNetwork;
-            $application->settings->save();
-        }
-
-        if ($request->has('is_container_label_escape_enabled')) {
-            $application->settings->is_container_label_escape_enabled = $isContainerLabelEscapeEnabled;
-            $application->settings->save();
-        }
-        if ($request->has('is_preserve_repository_enabled')) {
-            $application->settings->is_preserve_repository_enabled = $isPreserveRepositoryEnabled;
-            $application->settings->save();
-        }
-        if ($request->has('include_source_commit_in_build')) {
-            $application->settings->include_source_commit_in_build = $includeSourceCommitInBuild;
-            $application->settings->save();
-        }
-        $this->applyApplicationSettings($application, $applicationSettings);
-        removeUnnecessaryFieldsFromRequest($request);
-
-        $data = $request->only($allowedFields);
-        if ($requestHasDomains && $server->isProxyShouldRun()) {
-            data_set($data, 'fqdn', $domains);
-        }
-
-        if ($dockerComposeDomainsJson->count() > 0) {
-            [$dockerComposeDomainsJson, $domainPortOverrides] = $this->normalizeDockerComposeDomainPorts(
-                $dockerComposeDomainsJson,
-                $application->domain_port_overrides,
-            );
-            data_set($data, 'docker_compose_domains', json_encode($dockerComposeDomainsJson));
-            data_set($data, 'domain_port_overrides', $domainPortOverrides);
-        }
-        $requestHasNoindexDomains = $request->has('noindex_domains');
-        data_forget($data, 'noindex_domains');
-        $application->fill($data);
-        if ($request->exists('git_https_password')) {
-            $application->git_https_password = $request->filled('git_https_password') ? $request->input('git_https_password') : null;
-            if (blank($application->git_https_password)) {
-                $application->git_https_username = null;
+        // A failed save keeps none of the changes. The audit event and the deployment follow the commit.
+        DB::transaction(function () use ($application, $request, $useBuildServer, $useBuildSecrets, $isStatic, $isSpa, $isAutoDeployEnabled, $isForceHttpsEnabled, $isPreviewDeploymentsEnabled, $connectToDockerNetwork, $isContainerLabelEscapeEnabled, $isPreserveRepositoryEnabled, $includeSourceCommitInBuild, $applicationSettings, $allowedFields, $requestHasDomains, $server, $domains, $dockerComposeDomainsJson, $newSource, $giteaRepository, $requestHasHttpBasicAuth): void {
+            if (isset($useBuildServer)) {
+                $application->settings->is_build_server_enabled = $useBuildServer;
+                $application->settings->save();
             }
-        }
-        if ($newSource && ($application->source_id !== $newSource->id || $application->source_type !== $newSource->getMorphClass())) {
-            $application->source_id = $newSource->id;
-            $application->source_type = $newSource->getMorphClass();
-            // The next deployment fetches the repository ID from a GitHub App.
-            $application->repository_project_id = null;
-        }
-        if ($giteaRepository) {
-            $application->git_repository = $giteaRepository['repository'];
-            $application->repository_project_id = $giteaRepository['repository_project_id'];
-        }
-        if ($requestHasNoindexDomains) {
-            // Must run after fqdn is filled: flags are kept only for domains the app still has.
-            $application->setNoindexDomains($request->input('noindex_domains') ?? []);
-        }
-        if ($application->settings->is_container_label_readonly_enabled && ($requestHasDomains || $requestHasNoindexDomains || $requestHasHttpBasicAuth || $requestHasExposureMode || $application->isDirty('ports_exposes')) && $server->isProxyShouldRun()) {
-            $application->custom_labels = str(implode('|coolify|', generateLabelsApplication($application)))->replace('|coolify|', "\n");
-        }
-        $application->withoutAuditLogging(fn () => $application->save());
-        if ($application->wasChanged('dockerfile')) {
-            $application->parseHealthcheckFromDockerfile($application->dockerfile);
-        }
+            if (isset($useBuildSecrets)) {
+                $application->settings->use_build_secrets = $useBuildSecrets;
+                $application->settings->save();
+            }
+
+            if (isset($isStatic)) {
+                $application->settings->is_static = $isStatic;
+                $application->settings->save();
+            }
+
+            if (isset($isSpa)) {
+                $application->settings->is_spa = $isSpa;
+                $application->settings->save();
+            }
+
+            if (isset($isAutoDeployEnabled)) {
+                $application->settings->is_auto_deploy_enabled = $isAutoDeployEnabled;
+                $application->settings->save();
+            }
+
+            if (isset($isForceHttpsEnabled)) {
+                $application->settings->is_force_https_enabled = $isForceHttpsEnabled;
+                $application->settings->save();
+            }
+
+            if (isset($isPreviewDeploymentsEnabled)) {
+                $application->settings->is_preview_deployments_enabled = $isPreviewDeploymentsEnabled;
+                $application->settings->save();
+            }
+
+            if (isset($connectToDockerNetwork)) {
+                $application->settings->connect_to_docker_network = $connectToDockerNetwork;
+                $application->settings->save();
+            }
+
+            if ($request->has('is_container_label_escape_enabled')) {
+                $application->settings->is_container_label_escape_enabled = $isContainerLabelEscapeEnabled;
+                $application->settings->save();
+            }
+            if ($request->has('is_preserve_repository_enabled')) {
+                $application->settings->is_preserve_repository_enabled = $isPreserveRepositoryEnabled;
+                $application->settings->save();
+            }
+            if ($request->has('include_source_commit_in_build')) {
+                $application->settings->include_source_commit_in_build = $includeSourceCommitInBuild;
+                $application->settings->save();
+            }
+            $this->applyApplicationSettings($application, $applicationSettings);
+            removeUnnecessaryFieldsFromRequest($request);
+
+            $data = $request->only($allowedFields);
+            if ($requestHasDomains && $server->isProxyShouldRun()) {
+                data_set($data, 'fqdn', $domains);
+            }
+
+            if ($dockerComposeDomainsJson->count() > 0) {
+                [$dockerComposeDomainsJson, $domainPortOverrides] = $this->normalizeDockerComposeDomainPorts(
+                    $dockerComposeDomainsJson,
+                    $application->domain_port_overrides,
+                );
+                data_set($data, 'docker_compose_domains', json_encode($dockerComposeDomainsJson));
+                data_set($data, 'domain_port_overrides', $domainPortOverrides);
+            }
+            $requestHasNoindexDomains = $request->has('noindex_domains');
+            data_forget($data, 'noindex_domains');
+            $application->fill($data);
+            if ($request->exists('git_https_password')) {
+                $application->git_https_password = $request->filled('git_https_password') ? $request->input('git_https_password') : null;
+                if (blank($application->git_https_password)) {
+                    $application->git_https_username = null;
+                }
+            }
+            if ($newSource && ($application->source_id !== $newSource->id || $application->source_type !== $newSource->getMorphClass())) {
+                $application->source_id = $newSource->id;
+                $application->source_type = $newSource->getMorphClass();
+                // The next deployment fetches the repository ID from a GitHub App.
+                $application->repository_project_id = null;
+            }
+            if ($giteaRepository) {
+                $application->git_repository = $giteaRepository['repository'];
+                $application->repository_project_id = $giteaRepository['repository_project_id'];
+            }
+            if ($requestHasNoindexDomains) {
+                // Must run after fqdn is filled: flags are kept only for domains the app still has.
+                $application->setNoindexDomains($request->input('noindex_domains') ?? []);
+            }
+            if ($application->settings->is_container_label_readonly_enabled && ($requestHasDomains || $requestHasNoindexDomains || $requestHasHttpBasicAuth || $requestHasExposureMode || $application->isDirty('ports_exposes')) && $server->isProxyShouldRun()) {
+                $application->custom_labels = str(implode('|coolify|', generateLabelsApplication($application)))->replace('|coolify|', "\n");
+            }
+            $application->withoutAuditLogging(fn () => $application->save());
+            if ($application->wasChanged('dockerfile')) {
+                $application->parseHealthcheckFromDockerfile($application->dockerfile);
+            }
+        });
         $dnsCleanup->queueReleaseOfRemovedHostnames($application, $previousDnsHostnames, (int) $teamId);
         app(ResourceDnsRecords::class)->queueAutomaticRecords($application, $previousDnsHostnames);
 
@@ -4285,7 +4300,7 @@ class ApplicationsController extends Controller
 
         if (! $application) {
             return response()->json([
-                'message' => 'Application not found',
+                'message' => 'Application not found.',
             ], 404);
         }
 
@@ -4397,7 +4412,7 @@ class ApplicationsController extends Controller
 
         if (! $application) {
             return response()->json([
-                'message' => 'Application not found',
+                'message' => 'Application not found.',
             ], 404);
         }
 
@@ -4558,7 +4573,7 @@ class ApplicationsController extends Controller
 
         if (! $application) {
             return response()->json([
-                'message' => 'Application not found',
+                'message' => 'Application not found.',
             ], 404);
         }
 
@@ -4603,15 +4618,12 @@ class ApplicationsController extends Controller
             $is_multi_line = $item->get('is_multiline') ?? false;
             $is_shown_once = $item->get('is_shown_once') ?? false;
             $key = str($item->get('key'))->trim()->replace(' ', '_')->value;
-            if ($is_preview) {
-                $env = $application->environment_variables_preview()->where('key', $key)->first();
-                if ($env) {
-                    if ($item->has('value')) {
-                        $env->value = $item->get('value');
-                    }
-                    $env->fill($item->only(['is_literal', 'is_multiline', 'is_shown_once', 'is_runtime', 'is_buildtime', 'comment'])->all());
-                    $env->save();
-                } else {
+            $findVariable = fn () => ($is_preview ? $application->environment_variables_preview() : $application->environment_variables())
+                ->where('key', $key)
+                ->first();
+            $env = $findVariable();
+            if (! $env) {
+                try {
                     $env = $application->environment_variables()->create([
                         'key' => $item->get('key'),
                         'value' => $item->get('value'),
@@ -4625,31 +4637,19 @@ class ApplicationsController extends Controller
                         'resourceable_type' => get_class($application),
                         'resourceable_id' => $application->id,
                     ]);
-                }
-            } else {
-                $env = $application->environment_variables()->where('key', $key)->first();
-                if ($env) {
-                    if ($item->has('value')) {
-                        $env->value = $item->get('value');
-                    }
-                    $env->fill($item->only(['is_literal', 'is_multiline', 'is_shown_once', 'is_runtime', 'is_buildtime', 'comment'])->all());
-                    $env->save();
-                } else {
-                    $env = $application->environment_variables()->create([
-                        'key' => $item->get('key'),
-                        'value' => $item->get('value'),
-                        'is_preview' => $is_preview,
-                        'is_literal' => $is_literal,
-                        'is_multiline' => $is_multi_line,
-                        'is_shown_once' => $is_shown_once,
-                        'is_runtime' => $item->get('is_runtime', true),
-                        'is_buildtime' => $item->get('is_buildtime', true),
-                        'comment' => $item->get('comment'),
-                        'resourceable_type' => get_class($application),
-                        'resourceable_id' => $application->id,
-                    ]);
+                    $returnedEnvs->push($this->removeSensitiveData($env));
+
+                    continue;
+                } catch (UniqueConstraintViolationException) {
+                    // Another request added the key after the check above, so update its variable.
+                    $env = $findVariable();
                 }
             }
+            if ($item->has('value')) {
+                $env->value = $item->get('value');
+            }
+            $env->fill($item->only(['is_literal', 'is_multiline', 'is_shown_once', 'is_runtime', 'is_buildtime', 'comment'])->all());
+            $env->save();
             $returnedEnvs->push($this->removeSensitiveData($env));
         }
 
@@ -4742,7 +4742,7 @@ class ApplicationsController extends Controller
 
         if (! $application) {
             return response()->json([
-                'message' => 'Application not found',
+                'message' => 'Application not found.',
             ], 404);
         }
 
@@ -4780,74 +4780,42 @@ class ApplicationsController extends Controller
         }
         $is_preview = $request->is_preview ?? false;
         $key = str($request->key)->trim()->replace(' ', '_')->value;
+        $existingVariables = $is_preview ? $application->environment_variables_preview : $application->environment_variables;
 
-        if ($is_preview) {
-            $env = $application->environment_variables_preview->where('key', $key)->first();
-            if ($env) {
-                return response()->json([
-                    'message' => 'Environment variable already exists. Use PATCH request to update it.',
-                ], 409);
-            } else {
-                $env = $application->environment_variables()->create([
-                    'key' => $request->key,
-                    'value' => $request->value,
-                    'is_preview' => $request->is_preview ?? false,
-                    'is_literal' => $request->is_literal ?? false,
-                    'is_multiline' => $request->is_multiline ?? false,
-                    'is_shown_once' => $request->is_shown_once ?? false,
-                    'is_runtime' => $request->is_runtime ?? true,
-                    'is_buildtime' => $request->is_buildtime ?? true,
-                    'comment' => $request->comment ?? null,
-                    'resourceable_type' => get_class($application),
-                    'resourceable_id' => $application->id,
-                ]);
-
-                auditLog('api.application.env_created', [
-                    'team_id' => $teamId,
-                    'application_uuid' => $application->uuid,
-                    'env_uuid' => $env->uuid,
-                    'env_key' => $env->key,
-                    'is_preview' => (bool) $is_preview,
-                ]);
-
-                return response()->json([
-                    'uuid' => $env->uuid,
-                ])->setStatusCode(201);
-            }
-        } else {
-            $env = $application->environment_variables->where('key', $key)->first();
-            if ($env) {
-                return response()->json([
-                    'message' => 'Environment variable already exists. Use PATCH request to update it.',
-                ], 409);
-            } else {
-                $env = $application->environment_variables()->create([
-                    'key' => $request->key,
-                    'value' => $request->value,
-                    'is_preview' => $request->is_preview ?? false,
-                    'is_literal' => $request->is_literal ?? false,
-                    'is_multiline' => $request->is_multiline ?? false,
-                    'is_shown_once' => $request->is_shown_once ?? false,
-                    'is_runtime' => $request->is_runtime ?? true,
-                    'is_buildtime' => $request->is_buildtime ?? true,
-                    'comment' => $request->comment ?? null,
-                    'resourceable_type' => get_class($application),
-                    'resourceable_id' => $application->id,
-                ]);
-
-                auditLog('api.application.env_created', [
-                    'team_id' => $teamId,
-                    'application_uuid' => $application->uuid,
-                    'env_uuid' => $env->uuid,
-                    'env_key' => $env->key,
-                    'is_preview' => (bool) $is_preview,
-                ]);
-
-                return response()->json([
-                    'uuid' => $env->uuid,
-                ])->setStatusCode(201);
-            }
+        if ($existingVariables->where('key', $key)->isNotEmpty()) {
+            return environmentVariableExistsResponse();
         }
+
+        try {
+            $env = $application->environment_variables()->create([
+                'key' => $request->key,
+                'value' => $request->value,
+                'is_preview' => $is_preview,
+                'is_literal' => $request->is_literal ?? false,
+                'is_multiline' => $request->is_multiline ?? false,
+                'is_shown_once' => $request->is_shown_once ?? false,
+                'is_runtime' => $request->is_runtime ?? true,
+                'is_buildtime' => $request->is_buildtime ?? true,
+                'comment' => $request->comment ?? null,
+                'resourceable_type' => get_class($application),
+                'resourceable_id' => $application->id,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Another request added the key after the check above.
+            return environmentVariableExistsResponse();
+        }
+
+        auditLog('api.application.env_created', [
+            'team_id' => $teamId,
+            'application_uuid' => $application->uuid,
+            'env_uuid' => $env->uuid,
+            'env_key' => $env->key,
+            'is_preview' => (bool) $is_preview,
+        ]);
+
+        return response()->json([
+            'uuid' => $env->uuid,
+        ])->setStatusCode(201);
     }
 
     #[OA\Delete(
@@ -5484,7 +5452,7 @@ class ApplicationsController extends Controller
         if ($repositoryPath === null) {
             return response()->json([
                 'message' => 'Validation failed.',
-                'errors' => ['git_repository' => 'The git_repository must be owner/name or a repository URL on the Gitea instance of the source.'],
+                'errors' => ['git_repository' => ['The git_repository must be owner/name or a repository URL on the Gitea instance of the source.']],
             ], 422);
         }
 
@@ -5540,7 +5508,7 @@ class ApplicationsController extends Controller
             return response()->json([
                 'message' => 'Validation failed.',
                 'errors' => [
-                    'http_basic_auth_hash_algorithm' => 'Argon2id needs a server that runs the Caddy proxy, version 2.11 or newer.',
+                    'http_basic_auth_hash_algorithm' => ['Argon2id needs a server that runs the Caddy proxy, version 2.11 or newer.'],
                 ],
             ], 422);
         }
@@ -5559,7 +5527,7 @@ class ApplicationsController extends Controller
                     return response()->json([
                         'message' => 'Validation failed.',
                         'errors' => [
-                            'ports_mappings' => 'Each host IP, port, and protocol can only be used once.',
+                            'ports_mappings' => ['Each host IP, port, and protocol can only be used once.'],
                         ],
                     ], 422);
                 }
@@ -5572,7 +5540,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'custom_labels' => 'The custom_labels should be base64 encoded.',
+                        'custom_labels' => ['The custom_labels should be base64 encoded.'],
                     ],
                 ], 422);
             }
@@ -5581,7 +5549,7 @@ class ApplicationsController extends Controller
                 return response()->json([
                     'message' => 'Validation failed.',
                     'errors' => [
-                        'custom_labels' => 'The custom_labels should be base64 encoded.',
+                        'custom_labels' => ['The custom_labels should be base64 encoded.'],
                     ],
                 ], 422);
             }
@@ -5604,7 +5572,7 @@ class ApplicationsController extends Controller
             if (isset($result['error'])) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['domains' => $result['error']],
+                    'errors' => ['domains' => [$result['error']]],
                 ], 422);
             }
 
@@ -5674,7 +5642,7 @@ class ApplicationsController extends Controller
 
         if (! $application) {
             return response()->json([
-                'message' => 'Application not found',
+                'message' => 'Application not found.',
             ], 404);
         }
 
@@ -5778,7 +5746,7 @@ class ApplicationsController extends Controller
 
         if (! $application) {
             return response()->json([
-                'message' => 'Application not found',
+                'message' => 'Application not found.',
             ], 404);
         }
 
@@ -5790,9 +5758,9 @@ class ApplicationsController extends Controller
             'type' => 'required|string|in:persistent,file',
             'is_preview_suffix_enabled' => 'boolean',
             'name' => ['string', 'regex:'.ValidationPatterns::VOLUME_NAME_PATTERN],
-            'mount_path' => 'string',
+            'mount_path' => $request->type === 'persistent' ? ValidationPatterns::volumeMountPathRules() : 'string',
             'content' => 'string|nullable',
-        ]);
+        ], ValidationPatterns::volumeMountPathMessages());
 
         $allAllowedFields = ['uuid', 'id', 'type', 'is_preview_suffix_enabled', 'name', 'mount_path', 'content'];
         $extraFields = array_diff(array_keys($request->all()), $allAllowedFields);
@@ -5816,7 +5784,7 @@ class ApplicationsController extends Controller
         if (! $storageUuid && ! $storageId) {
             return response()->json([
                 'message' => 'Validation failed.',
-                'errors' => ['uuid' => 'Either uuid or id is required.'],
+                'errors' => ['uuid' => ['Either uuid or id is required.']],
             ], 422);
         }
 
@@ -5875,6 +5843,12 @@ class ApplicationsController extends Controller
             if ($request->type === 'persistent') {
                 if ($request->has('name')) {
                     $storage->name = $request->name;
+                    if ($storage->hasDuplicateName()) {
+                        return response()->json([
+                            'message' => 'Validation failed.',
+                            'errors' => ['name' => ['The name is in use by another storage of this resource.']],
+                        ], 422);
+                    }
                 }
                 if ($request->has('mount_path')) {
                     $storage->mount_path = $request->mount_path;
@@ -5981,12 +5955,12 @@ class ApplicationsController extends Controller
         $validator = customApiValidator($request->all(), [
             'type' => 'required|string|in:persistent,file',
             'name' => ['string', 'regex:'.ValidationPatterns::VOLUME_NAME_PATTERN],
-            'mount_path' => 'required|string',
+            'mount_path' => $request->type === 'persistent' ? ['required', ...ValidationPatterns::volumeMountPathRules()] : 'required|string',
             'content' => 'string|nullable',
             'is_directory' => 'boolean',
             'is_host_file' => 'boolean',
             'fs_path' => 'string',
-        ]);
+        ], ValidationPatterns::volumeMountPathMessages());
 
         $allAllowedFields = ['type', 'name', 'mount_path', 'content', 'is_directory', 'is_host_file', 'fs_path'];
         $extraFields = array_diff(array_keys($request->all()), $allAllowedFields);
@@ -6008,7 +5982,7 @@ class ApplicationsController extends Controller
             if (! $request->name) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['name' => 'The name field is required for persistent storages.'],
+                    'errors' => ['name' => ['The name field is required for persistent storages.']],
                 ], 422);
             }
 
@@ -6025,12 +5999,19 @@ class ApplicationsController extends Controller
                 return response()->json(['message' => $reason], 422);
             }
 
-            $storage = LocalPersistentVolume::create([
+            $storage = new LocalPersistentVolume([
                 'name' => $application->uuid.'-'.$request->name,
                 'mount_path' => $request->mount_path,
                 'resource_id' => $application->id,
                 'resource_type' => $application->getMorphClass(),
             ]);
+            if ($storage->hasDuplicateName()) {
+                return response()->json([
+                    'message' => 'Validation failed.',
+                    'errors' => ['name' => ['The name is in use by another storage of this resource.']],
+                ], 422);
+            }
+            $storage->save();
 
             return response()->json($storage, 201);
         }
@@ -6051,7 +6032,7 @@ class ApplicationsController extends Controller
         if ($isDirectory && $isHostFile) {
             return response()->json([
                 'message' => 'Validation failed.',
-                'errors' => ['is_host_file' => 'Host file mounts cannot also be directory mounts.'],
+                'errors' => ['is_host_file' => ['Host file mounts cannot also be directory mounts.']],
             ], 422);
         }
 
@@ -6059,7 +6040,7 @@ class ApplicationsController extends Controller
             if (! $request->fs_path) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['fs_path' => 'The fs_path field is required for directory mounts.'],
+                    'errors' => ['fs_path' => ['The fs_path field is required for directory mounts.']],
                 ], 422);
             }
 
@@ -6079,7 +6060,7 @@ class ApplicationsController extends Controller
             } catch (\Throwable $e) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['fs_path' => $e->getMessage()],
+                    'errors' => ['fs_path' => [$e->getMessage()]],
                 ], 422);
             }
 
@@ -6094,14 +6075,14 @@ class ApplicationsController extends Controller
             if (! $request->fs_path) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['fs_path' => 'The fs_path field is required for host file mounts.'],
+                    'errors' => ['fs_path' => ['The fs_path field is required for host file mounts.']],
                 ], 422);
             }
 
             if ($request->filled('content')) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['content' => 'Content is not valid for host file mounts.'],
+                    'errors' => ['content' => ['Content is not valid for host file mounts.']],
                 ], 422);
             }
 
@@ -6111,7 +6092,7 @@ class ApplicationsController extends Controller
             } catch (\Throwable $e) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['mount_path' => $e->getMessage()],
+                    'errors' => ['mount_path' => [$e->getMessage()]],
                 ], 422);
             }
 
@@ -6130,7 +6111,7 @@ class ApplicationsController extends Controller
             } catch (\Throwable $e) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => ['mount_path' => $e->getMessage()],
+                    'errors' => ['mount_path' => [$e->getMessage()]],
                 ], 422);
             }
 
@@ -6152,7 +6133,7 @@ class ApplicationsController extends Controller
             } catch (\Throwable $e) {
                 return response()->json([
                     'message' => 'Validation failed.',
-                    'errors' => [$request->filled('fs_path') ? 'fs_path' : 'mount_path' => $e->getMessage()],
+                    'errors' => [$request->filled('fs_path') ? 'fs_path' : 'mount_path' => [$e->getMessage()]],
                 ], 422);
             }
 

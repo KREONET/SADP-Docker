@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -40,11 +41,11 @@ use OpenApi\Attributes as OA;
         'id' => ['type' => 'integer', 'description' => 'The user identifier in the database.'],
         'name' => ['type' => 'string', 'description' => 'The user name.'],
         'email' => ['type' => 'string', 'description' => 'The user email.'],
-        'email_verified_at' => ['type' => 'string', 'description' => 'The date when the user email was verified.'],
+        'email_verified_at' => ['type' => 'string', 'nullable' => true, 'description' => 'The date when the user email was verified.'],
         'created_at' => ['type' => 'string', 'description' => 'The date when the user was created.'],
         'updated_at' => ['type' => 'string', 'description' => 'The date when the user was updated.'],
-        'two_factor_confirmed_at' => ['type' => 'string', 'description' => 'The date when the user two factor was confirmed.'],
-        'force_password_reset' => ['type' => 'boolean', 'description' => 'The flag to force the user to reset the password.'],
+        'two_factor_confirmed_at' => ['type' => 'string', 'nullable' => true, 'description' => 'The date when the user two factor was confirmed. Only returned to team admins and owners.'],
+        'force_password_reset' => ['type' => 'boolean', 'description' => 'The flag to force the user to reset the password. Only returned to team admins and owners.'],
         'marketing_emails' => ['type' => 'boolean', 'description' => 'The flag to receive marketing emails.'],
     ],
 )]
@@ -78,6 +79,7 @@ class User extends Authenticatable implements PasskeyUser, SendsEmail
     ];
 
     protected $casts = [
+        'marketing_emails' => 'boolean',
         'created_before_oauth_identities' => 'boolean',
         'created_by_invitation' => 'boolean',
         'current_team_id' => 'integer',
@@ -117,7 +119,7 @@ class User extends Authenticatable implements PasskeyUser, SendsEmail
 
         static::created(function (User $user) {
             $team = [
-                'name' => $user->name."'s Team",
+                'name' => Team::personalTeamName($user->name),
                 'personal_team' => true,
                 'show_boarding' => true,
             ];
@@ -148,7 +150,7 @@ class User extends Authenticatable implements PasskeyUser, SendsEmail
 
         static::deleting(function (User $user) {
             \DB::transaction(function () use ($user) {
-                RevokeUserTeamTokens::forUser($user);
+                RevokeUserTeamTokens::forUser($user, 'user_deleted');
 
                 $teams = $user->teams;
                 foreach ($teams as $team) {
@@ -296,7 +298,7 @@ class User extends Authenticatable implements PasskeyUser, SendsEmail
         }
 
         $team = [
-            'name' => $this->name."'s Team",
+            'name' => Team::personalTeamName($this->name),
             'personal_team' => true,
             'show_boarding' => true,
         ];
@@ -346,7 +348,7 @@ class User extends Authenticatable implements PasskeyUser, SendsEmail
         return app(ChangelogService::class)->getUnreadCountForUser($this);
     }
 
-    public function getRecipients(): array
+    public function getRecipients(?Notification $notification = null): array
     {
         return [$this->email];
     }
@@ -513,6 +515,18 @@ class User extends Authenticatable implements PasskeyUser, SendsEmail
         $changedAt = $this->password_changed_at ?? $this->created_at;
 
         return $changedAt !== null && $changedAt->lt(now()->subDays($maxAgeDays));
+    }
+
+    /**
+     * The team that a request acts on: the team of the current API token (the canvas token names the team of the
+     * canvas page), else the session team. Policy checks without a record must use this team, because the
+     * controllers of a token request look up and create records in the token team.
+     */
+    public function actingTeamId(): ?int
+    {
+        $teamId = data_get($this->currentAccessToken(), 'team_id') ?? $this->currentTeam()?->id;
+
+        return $teamId !== null ? (int) $teamId : null;
     }
 
     public function currentTeam(): ?Team

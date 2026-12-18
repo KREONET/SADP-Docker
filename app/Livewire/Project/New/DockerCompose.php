@@ -6,6 +6,7 @@ use App\Models\Environment;
 use App\Models\EnvironmentVariable;
 use App\Models\Project;
 use App\Models\Service;
+use App\Services\Dns\ResourceDnsRecords;
 use App\Support\ContainerPrivilegePolicy;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +94,7 @@ class DockerCompose extends Component
                     ]);
                 }
                 $service->parse(isNew: true);
+                app(ResourceDnsRecords::class)->queueAutomaticRecords($service, []);
 
                 // Apply service-specific application prerequisites
                 applyServiceApplicationPrerequisites($service);

@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use App\Services\Security\SensitiveDataRedactor;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
 
 trait ExecuteRemoteCommand
@@ -88,6 +89,7 @@ trait ExecuteRemoteCommand
             $append = data_get($single_command, 'append', true);
             $command_hidden = data_get($single_command, 'command_hidden', false);
             $skip_command_log = data_get($single_command, 'skip_command_log', false);
+            $sensitive = (bool) data_get($single_command, 'sensitive', false);
             $input = data_get($single_command, 'input');
             $skip_cancellation_check = data_get($single_command, 'skip_cancellation_check', false);
             $this->save = data_get($single_command, 'save');
@@ -114,7 +116,7 @@ trait ExecuteRemoteCommand
 
             while (! $commandExecuted) {
                 try {
-                    $this->executeCommandWithProcess($command, $hidden, $customType, $append, $ignore_errors, $command_hidden, $skip_command_log, $input);
+                    $this->executeCommandWithProcess($command, $hidden, $customType, $append, $ignore_errors, $command_hidden, $skip_command_log, $input, $sensitive);
                     $commandExecuted = true;
                 } catch (\RuntimeException|DeploymentException $e) {
                     $lastError = $e;
@@ -127,7 +129,7 @@ trait ExecuteRemoteCommand
 
                         // Add log entry for the retry
                         if (isset($this->application_deployment_queue)) {
-                            $this->addRetryLogEntry($attempt, $attemptLimit, $delay, $errorMessage);
+                            $this->addRetryLogEntry($attempt, $attemptLimit, $delay, $e instanceof DeploymentException ? $e->summary() : $errorMessage, $e instanceof DeploymentException ? $e->sensitiveDetail() : null);
 
                             // Check for cancellation during retry wait
                             if (! $skip_cancellation_check) {
@@ -170,7 +172,7 @@ trait ExecuteRemoteCommand
      * over SSH stdin, so its secrets are not in a command line on the Coolify host. With $input, the command
      * is the SSH argument and the content goes to it over SSH stdin.
      */
-    private function executeCommandWithProcess($command, $hidden, $customType, $append, $ignore_errors, $command_hidden = false, $skip_command_log = false, ?string $input = null)
+    private function executeCommandWithProcess($command, $hidden, $customType, $append, $ignore_errors, $command_hidden = false, $skip_command_log = false, ?string $input = null, bool $sensitive = false)
     {
         if ($command_hidden && ! $skip_command_log && isset($this->application_deployment_queue)) {
             $this->application_deployment_queue->addLogEntry('[CMD]: '.$this->redact_sensitive_info($command), hidden: true);
@@ -182,7 +184,7 @@ trait ExecuteRemoteCommand
         } else {
             $remote_command = SshMultiplexingHelper::generateSshStdinCommand($this->server, $command);
         }
-        $addLogEntry = function (string $type, string $output) use ($command, $hidden, $customType, $command_hidden, $skip_command_log): void {
+        $addLogEntry = function (string $type, string $output) use ($command, $hidden, $customType, $command_hidden, $skip_command_log, $sensitive): void {
             // Sanitize output to ensure valid UTF-8 encoding before JSON encoding
             $log_output = str(sanitize_utf8_text($output))->trim();
             if ($log_output->startsWith('╔')) {
@@ -195,6 +197,7 @@ trait ExecuteRemoteCommand
                 hidden: $hidden,
                 command: $skip_command_log || $command_hidden ? null : $command,
                 batch: static::$batch_counter,
+                sensitive: $sensitive,
             );
         };
         // Output is logged per complete line, so a secret split across two output chunks is still redacted.
@@ -265,7 +268,14 @@ trait ExecuteRemoteCommand
                     // pre-deployment command), so it must not look like a retryable SSH error: a retry would run the command again.
                     $error = $process_result->output() ?: 'Command failed with no error output';
                 }
-                throw new DeploymentException($this->commandFailureMessage((string) $command, (int) $process_result->exitCode(), (string) $error, $skip_command_log), (int) $process_result->exitCode());
+                $failureMessage = $this->commandFailureMessage((string) $command, (int) $process_result->exitCode(), (string) $error, $skip_command_log);
+                if ($sensitive) {
+                    // The error is output of the application (for example a pre-deployment command), which only users
+                    // who can change the application may read, like the other output of this command.
+                    $summary = Str::before($failureMessage, "\nError: ");
+                    throw DeploymentException::withSensitiveDetail($summary, ltrim(Str::after($failureMessage, $summary), "\n"), (int) $process_result->exitCode());
+                }
+                throw new DeploymentException($failureMessage, (int) $process_result->exitCode());
             }
         }
     }
@@ -378,7 +388,7 @@ trait ExecuteRemoteCommand
     /**
      * Add a log entry for SSH retry attempts
      */
-    private function addRetryLogEntry(int $attempt, int $maxRetries, int $delay, string $errorMessage)
+    private function addRetryLogEntry(int $attempt, int $maxRetries, int $delay, string $errorMessage, ?string $sensitiveDetail = null)
     {
         $retryMessage = "SSH connection failed. Retrying... (Attempt {$attempt}/{$maxRetries}, waiting {$delay}s)\nError: {$errorMessage}";
 
@@ -387,5 +397,12 @@ trait ExecuteRemoteCommand
             message: $retryMessage,
             batch: static::$batch_counter,
         );
+        if ($sensitiveDetail !== null) {
+            $this->application_deployment_queue->addLogEntry(
+                message: $sensitiveDetail,
+                batch: static::$batch_counter,
+                sensitive: true,
+            );
+        }
     }
 }

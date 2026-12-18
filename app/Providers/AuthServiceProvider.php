@@ -157,6 +157,7 @@ class AuthServiceProvider extends ServiceProvider
         // Register gates for resource creation policy
         Gate::define('createAnyResource', [ResourceCreatePolicy::class, 'createAny']);
         Gate::define('useTeamCredentials', [ResourceCreatePolicy::class, 'useTeamCredentials']);
+        Gate::define('useBuildServers', [ResourceCreatePolicy::class, 'useBuildServers']);
 
         // Platform administrators (admins/owners of the root team) manage every team's resources
         Gate::define('accessPlatformAdmin', fn (User $user): bool => $user->isInstanceAdmin());

@@ -4,6 +4,7 @@ namespace App\Livewire\Project\Shared\EnvironmentVariable;
 
 use App\Models\Application;
 use App\Models\EnvironmentVariable;
+use App\Models\Service;
 use App\Support\ValidationPatterns;
 use App\Traits\AuditsApplicationSettings;
 use App\Traits\ConfirmsSensitiveAccess;
@@ -282,7 +283,7 @@ class All extends Component
         if ($this->is_env_sorting_enabled) {
             $query->orderBy('key');
         } else {
-            $query->orderBy('order');
+            $query->orderBy('order')->orderBy('id');
         }
 
         if (! $withValue) {
@@ -536,9 +537,24 @@ class All extends Component
         $this->clearEnvironmentVariableCaches();
     }
 
+    /**
+     * The raw compose, or else the generated compose with its locked values redacted, because it holds resolved values.
+     */
+    private function composeSource(): ?string
+    {
+        if (filled($this->resource->docker_compose_raw)) {
+            return $this->resource->docker_compose_raw;
+        }
+        if (! $this->resource instanceof Application && ! $this->resource instanceof Service) {
+            return null;
+        }
+
+        return redactLockedValuesInGeneratedCompose($this->resource->docker_compose, $this->resource);
+    }
+
     public function getServiceFilterOptionsProperty(): array
     {
-        $compose = $this->resource->docker_compose_raw ?? $this->resource->docker_compose;
+        $compose = $this->composeSource();
         if (blank($compose)) {
             return [];
         }
@@ -823,7 +839,7 @@ class All extends Component
             return collect([]);
         }
 
-        $dockerComposeRaw = $this->resource->docker_compose_raw ?? $this->resource->docker_compose;
+        $dockerComposeRaw = $this->composeSource();
 
         if (blank($dockerComposeRaw)) {
             return collect([]);
@@ -879,7 +895,7 @@ class All extends Component
             return [];
         }
 
-        $dockerComposeRaw = $this->resource->docker_compose_raw ?? $this->resource->docker_compose;
+        $dockerComposeRaw = $this->composeSource();
 
         if (blank($dockerComposeRaw)) {
             return [];
@@ -915,7 +931,7 @@ class All extends Component
     private function composeInfoFor(string $key): ?array
     {
         $composeInfo = dockerComposeEnvironmentVariableInfo(
-            $this->resource->docker_compose_raw ?? $this->resource->docker_compose,
+            $this->composeSource(),
             $key
         );
 
@@ -940,7 +956,7 @@ class All extends Component
             return $this->composeEnvironmentAssignments;
         }
 
-        $dockerCompose = $this->resource->docker_compose_raw ?? $this->resource->docker_compose;
+        $dockerCompose = $this->composeSource();
 
         return $this->composeEnvironmentAssignments = blank($dockerCompose)
             ? collect()
@@ -1301,8 +1317,9 @@ class All extends Component
             }
         }
 
-        // If we get here, no variables are used in Docker Compose, so we can delete them
-        $this->resource->$method()->whereKey($variablesToDelete->modelKeys())->delete();
+        // If we get here, no variables are used in Docker Compose, so we can delete them.
+        // Delete each model, so the audit log records each deletion.
+        $variablesToDelete->each->delete();
 
         return $variablesToDelete->count();
     }

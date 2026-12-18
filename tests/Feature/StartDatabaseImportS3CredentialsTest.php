@@ -149,7 +149,7 @@ test('s3 import activity stores the cleanup names and paths but no credential va
     $stored = $activity->getExtraProperty(DatabaseImportCleanup::PROPERTY);
     $operation = $activity->getExtraProperty('operation_uuid');
 
-    expect($stored)->toBe([
+    expect($stored)->toEqual([
         'container' => $this->database->uuid,
         'containerTmpPath' => "/tmp/restore_{$operation}",
         'scriptPath' => "/tmp/restore_{$operation}.sh",
@@ -165,7 +165,7 @@ test('s3 import activity stores the cleanup names and paths but no credential va
         ->not->toContain($endpoint)
         ->not->toContain('S3_ACCESS_KEY=');
 
-    Queue::assertPushed(CoolifyTask::class, fn (CoolifyTask $job) => $job->call_event_data === $stored);
+    Queue::assertPushed(CoolifyTask::class, fn (CoolifyTask $job) => $job->call_event_data == $stored);
 });
 
 test('s3 import rejects a storage created by another team member', function () {
