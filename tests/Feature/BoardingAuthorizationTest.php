@@ -111,7 +111,7 @@ test('an owner from another team cannot read the localhost server through onboar
     Livewire::test(Index::class, [
         'selectedServerType' => 'localhost',
         'selectedExistingServer' => 0,
-    ])->assertRedirect(route('dashboard'));
+    ])->assertForbidden();
 });
 
 test('unauthorized users cannot invoke localhost onboarding actions directly', function (string $role, string $method) {
@@ -293,6 +293,8 @@ test('a member cannot list the private keys of the team through the remote serve
 });
 
 test('an owner lists the private keys of the team through the remote server step', function () {
+    // SADP-Docker: only platform administrators add servers (ServerPolicy).
+    makePlatformAdmin($this->otherOwner);
     actAsBoardingUser($this->otherOwner, $this->otherTeam);
 
     Livewire::test(Index::class)
