@@ -35,6 +35,19 @@ class Index extends Component
             });
     }
 
+    /**
+     * The server list comes from the snapshot of the page. Each update needs terminal access to every listed server,
+     * as the terminal of a resource does, also after a demotion or a switch of the session team. SADP-Docker: the
+     * ServerPolicy rule, so platform administrators keep the servers of every team that the page lists for them.
+     */
+    public function hydrate(): void
+    {
+        $user = auth()->user();
+        $canOpenEveryServer = collect($this->servers)->every(fn (Server $server) => $user->can('openTerminal', $server));
+
+        abort_unless($canOpenEveryServer, 403, 'Access to terminal functionality is restricted to team administrators');
+    }
+
     public function loadContainers()
     {
         try {

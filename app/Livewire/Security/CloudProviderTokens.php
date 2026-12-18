@@ -142,8 +142,8 @@ class CloudProviderTokens extends Component
 
             // Check if any servers are using this token
             if ($token->hasServers()) {
-                $serverCount = $token->servers()->count();
-                $this->dispatch('error', __('Cannot delete this token. It is currently used by :count server(s). Please reassign those servers to a different token first.', ['count' => $serverCount]));
+                $serverCount = $token->serverCount();
+                $this->dispatch('error', __('Cannot delete this token. It is used by :count server(s), or a server delete that uses it is still running. Reassign those servers to a different token, or try again when the delete is done.', ['count' => $serverCount]));
 
                 return;
             }

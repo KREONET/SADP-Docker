@@ -23,6 +23,12 @@ beforeEach(function () {
         'server_disk_usage_discord_notifications' => true,
         'server_unreachable_discord_notifications' => true,
     ]);
+    // A notification without an enabled channel does not claim the throttle (#12571).
+    $this->team->emailNotificationSettings()->update([
+        'use_instance_email_settings' => true,
+        'server_disk_usage_email_notifications' => true,
+        'server_unreachable_email_notifications' => true,
+    ]);
     $this->server = Server::factory()->create(['team_id' => $this->team->id]);
 });
 

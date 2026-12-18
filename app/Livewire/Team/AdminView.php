@@ -62,7 +62,7 @@ class AdminView extends Component
         $this->resetPage();
     }
 
-    public function delete($id, $password, $selectedActions = [])
+    public function delete(int $id, $password, $selectedActions = [])
     {
         if (! isInstanceAdmin()) {
             return redirect()->route('dashboard');

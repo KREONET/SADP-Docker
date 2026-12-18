@@ -18,8 +18,8 @@
             <x-forms.copy-input :label="__('Internal hostname')" :text="$currentInternalHostname" />
         @else
             <div class="w-full">
-                <label class="mb-1 flex items-center gap-1 text-sm font-medium text-black dark:text-white">{{ __('Internal hostname') }}</label>
-                <input type="text"
+                <label for="{{ $this->getId() }}-internal-hostname" class="mb-1 flex items-center gap-1 text-sm font-medium text-black dark:text-white">{{ __('Internal hostname') }}</label>
+                <input id="{{ $this->getId() }}-internal-hostname" type="text"
                     value="{{ $currentInternalHostnameLoaded ? __('No deployed container found') : __('Loading…') }}"
                     class="input input-with-copy-button bg-white dark:bg-coolgray-100 dark:read-only:bg-coolgray-100 dark:read-only:text-white"
                     readonly aria-live="polite">
