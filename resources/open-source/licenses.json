@@ -234,7 +234,7 @@
         {
             "key": "panel:guzzlehttp/guzzle",
             "name": "guzzlehttp/guzzle",
-            "version": "7.17.0",
+            "version": "7.19.1",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -256,7 +256,7 @@
         {
             "key": "panel:guzzlehttp/psr7",
             "name": "guzzlehttp/psr7",
-            "version": "2.13.6",
+            "version": "2.13.8",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -289,7 +289,7 @@
         {
             "key": "panel:laravel/framework",
             "name": "laravel/framework",
-            "version": "12.74.0",
+            "version": "12.77.0",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -443,7 +443,7 @@
         {
             "key": "panel:league/commonmark",
             "name": "league/commonmark",
-            "version": "2.10.8",
+            "version": "2.10.14",
             "component": "panel",
             "licenses": [
                 "BSD-3-Clause"
@@ -493,17 +493,6 @@
                 "MIT"
             ],
             "homepage": "https://github.com/thephpleague/flysystem-local",
-            "license_text": "Copyright (c) 2013-2026 Frank de Jonge\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is furnished\nto do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE."
-        },
-        {
-            "key": "panel:league/flysystem-sftp-v3",
-            "name": "league/flysystem-sftp-v3",
-            "version": "3.36.0",
-            "component": "panel",
-            "licenses": [
-                "MIT"
-            ],
-            "homepage": "https://github.com/thephpleague/flysystem-sftp-v3",
             "license_text": "Copyright (c) 2013-2026 Frank de Jonge\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is furnished\nto do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE."
         },
         {
@@ -619,7 +608,7 @@
         {
             "key": "panel:nesbot/carbon",
             "name": "nesbot/carbon",
-            "version": "3.15.1",
+            "version": "3.15.2",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1283,7 +1272,7 @@
         {
             "key": "panel:spomky-labs/cbor-php",
             "name": "spomky-labs/cbor-php",
-            "version": "3.4.2",
+            "version": "3.5.0",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1294,7 +1283,7 @@
         {
             "key": "panel:spomky-labs/pki-framework",
             "name": "spomky-labs/pki-framework",
-            "version": "1.6.3",
+            "version": "1.6.4",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1327,7 +1316,7 @@
         {
             "key": "panel:symfony/clock",
             "name": "symfony/clock",
-            "version": "8.1.9",
+            "version": "8.2.0",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1371,7 +1360,7 @@
         {
             "key": "panel:symfony/error-handler",
             "name": "symfony/error-handler",
-            "version": "7.4.22",
+            "version": "7.4.27",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1426,7 +1415,7 @@
         {
             "key": "panel:symfony/http-foundation",
             "name": "symfony/http-foundation",
-            "version": "7.4.25",
+            "version": "7.4.27",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1437,7 +1426,7 @@
         {
             "key": "panel:symfony/http-kernel",
             "name": "symfony/http-kernel",
-            "version": "7.4.25",
+            "version": "7.4.27",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1448,7 +1437,7 @@
         {
             "key": "panel:symfony/mailer",
             "name": "symfony/mailer",
-            "version": "7.4.24",
+            "version": "7.4.27",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1459,7 +1448,7 @@
         {
             "key": "panel:symfony/mime",
             "name": "symfony/mime",
-            "version": "7.4.22",
+            "version": "7.4.27",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1514,7 +1503,7 @@
         {
             "key": "panel:symfony/polyfill-mbstring",
             "name": "symfony/polyfill-mbstring",
-            "version": "1.43.3",
+            "version": "1.44.1",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1547,7 +1536,7 @@
         {
             "key": "panel:symfony/polyfill-php83",
             "name": "symfony/polyfill-php83",
-            "version": "1.43.0",
+            "version": "1.44.1",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1635,7 +1624,7 @@
         {
             "key": "panel:symfony/routing",
             "name": "symfony/routing",
-            "version": "7.4.24",
+            "version": "7.4.27",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1646,7 +1635,7 @@
         {
             "key": "panel:symfony/serializer",
             "name": "symfony/serializer",
-            "version": "8.1.12",
+            "version": "8.1.15",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1679,7 +1668,7 @@
         {
             "key": "panel:symfony/translation",
             "name": "symfony/translation",
-            "version": "8.1.11",
+            "version": "8.1.14",
             "component": "panel",
             "licenses": [
                 "MIT"
@@ -1800,7 +1789,7 @@
         {
             "key": "panel:web-auth/webauthn-lib",
             "name": "web-auth/webauthn-lib",
-            "version": "5.3.17",
+            "version": "5.3.19",
             "component": "panel",
             "licenses": [
                 "MIT"
