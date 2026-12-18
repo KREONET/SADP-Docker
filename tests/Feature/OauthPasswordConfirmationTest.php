@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Once;
 use Laravel\Socialite\Facades\Socialite;
 use Livewire\Livewire;
+use PragmaRX\Google2FA\Google2FA;
 
 uses(RefreshDatabase::class);
 
@@ -182,8 +183,9 @@ describe('two-factor setup', function () {
 
     it('lets a user with a linked identity change 2fa on the profile page after a recent password confirmation', function () {
         $user = User::factory()->create(['name' => 'SSO user', 'password' => Hash::make('secret-password')]);
+        $secret = app(Google2FA::class)->generateSecretKey();
         $user->forceFill([
-            'two_factor_secret' => encrypt('secret'),
+            'two_factor_secret' => encrypt($secret),
             'two_factor_recovery_codes' => encrypt(json_encode(['code-1'])),
             'two_factor_confirmed_at' => now(),
         ])->save();
@@ -193,7 +195,8 @@ describe('two-factor setup', function () {
         session(['currentTeam' => $this->team, 'auth.password_confirmed_at' => time()]);
 
         Livewire::test(ProfileIndex::class)
-            ->call('disableTwoFactor', '')
+            // An SSO user with two-factor authentication also confirms with a current code in the dialog.
+            ->call('disableTwoFactor', app(Google2FA::class)->getCurrentOtp($secret))
             ->assertRedirect(route('profile'));
 
         expect($user->fresh()->two_factor_secret)->toBeNull();

@@ -492,7 +492,12 @@ class Index extends Component
             // SADP-Docker: a 2FA change always needs a password confirmation, as on the Fortify 2FA routes
             // (RequirePassword). A user who confirms with SSO types no password in the dialog, so they confirm on
             // the password confirmation page, where an SSO user without a password of their own sets one first.
-            if (! Auth::user()->requiresPasswordConfirmation() && ! hasRecentPasswordConfirmation()) {
+            // The password confirmation page sets auth.password_confirmed_at, not the re-authentication of this
+            // branch (sensitive_confirmed_at), so read its timestamp here. The dialog still asks for the TOTP code.
+            $passwordConfirmedAt = session('auth.password_confirmed_at');
+            $passwordConfirmed = is_numeric($passwordConfirmedAt)
+                && (time() - (int) $passwordConfirmedAt) < (int) config('auth.password_timeout', 10800);
+            if (! Auth::user()->requiresPasswordConfirmation() && ! $passwordConfirmed) {
                 session()->put('url.intended', route('profile'));
                 $this->redirect(route('password.confirm'));
 
