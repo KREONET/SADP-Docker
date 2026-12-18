@@ -7235,5 +7235,6 @@
     "Remove the authenticator secret and the recovery codes. Sign-in no longer asks for a one-time code.": "인증 앱 시크릿과 복구 코드를 삭제합니다. 로그인할 때 일회용 코드를 더 이상 묻지 않습니다.",
     "Existing tags are assigned automatically. Creating a new team tag needs team-wide write access.": "기존 태그는 자동으로 지정됩니다. 새 팀 태그를 만들려면 팀 전체 쓰기 권한이 필요합니다.",
     "Actions for :name": ":name 작업",
-    "The Public Port is required when the database is public.": "데이터베이스를 공개하면 공개 포트가 필요합니다."
+    "The Public Port is required when the database is public.": "데이터베이스를 공개하면 공개 포트가 필요합니다.",
+    "Cannot delete this token. It is used by :count server(s), or a server delete that uses it is still running. Reassign those servers to a different token, or try again when the delete is done.": "이 토큰은 서버 :count대에서 사용 중이거나, 이 토큰을 쓰는 서버 삭제가 아직 진행 중이므로 삭제할 수 없습니다. 해당 서버에 다른 토큰을 지정하거나, 삭제가 끝난 뒤 다시 시도하세요."
 }

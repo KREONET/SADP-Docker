@@ -433,7 +433,9 @@ class DatabaseBackupFileValidator
             return self::readPossiblyGzippedText($path);
         }
 
-        $source = str_starts_with($magic, 'BZh') ? @fopen('compress.bzip2://'.$path, 'rb') : self::openSingleZipEntry($path);
+        // The zip stream reads from its archive, so the archive object must live until the stream is closed.
+        $archive = null;
+        $source = str_starts_with($magic, 'BZh') ? @fopen('compress.bzip2://'.$path, 'rb') : self::openSingleZipEntry($path, $archive);
         if (! is_resource($source)) {
             return null;
         }
@@ -449,6 +451,7 @@ class DatabaseBackupFileValidator
             return $copied === false ? null : self::readPossiblyGzippedText($decompressed);
         } finally {
             fclose($source);
+            $archive?->close();
             if ($decompressed !== false) {
                 @unlink($decompressed);
             }
@@ -458,7 +461,7 @@ class DatabaseBackupFileValidator
     /**
      * @return resource|null
      */
-    private static function openSingleZipEntry(string $path): mixed
+    private static function openSingleZipEntry(string $path, ?ZipArchive &$archive = null): mixed
     {
         $zip = new ZipArchive;
         if ($zip->open($path, ZipArchive::RDONLY) !== true) {
@@ -473,8 +476,14 @@ class DatabaseBackupFileValidator
             }
         }
         $stream = count($files) === 1 ? $zip->getStream($files[0]) : false;
+        if ($stream === false) {
+            $zip->close();
 
-        return $stream === false ? null : $stream;
+            return null;
+        }
+        $archive = $zip;
+
+        return $stream;
     }
 
     private static function readPossiblyGzippedText(string $path): ?string
