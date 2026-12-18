@@ -9,8 +9,9 @@ function importFormWithResource(string $modelClass): ImportForm
         public $resource;
     };
 
-    $database->allows('getAttribute')->with('image')->andReturn('postgres:16');
-    $component->resource = new $modelClass;
+    $database = new $modelClass;
+    $database->image = 'postgres:16';
+    $component->resource = $database;
 
     return $component;
 }

@@ -69,6 +69,8 @@ test('removing resource variables in the developer view records an audit event f
 });
 
 test('removing shared variables in the developer view records an audit event for each', function (string $scope) {
+    // SADP-Docker: only platform administrators change shared variables.
+    makePlatformAdmin($this->user);
     [$component, $parameters, $type, $owner] = match ($scope) {
         'team' => [TeamIndex::class, [], 'team', $this->team],
         'project' => [ProjectShow::class, ['project_uuid' => $this->project->uuid], 'project', $this->project],

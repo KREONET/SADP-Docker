@@ -3,7 +3,6 @@
 use App\Actions\Database\StopDatabase;
 use App\Livewire\Help;
 use App\Livewire\Project\Database\Heading as DatabaseHeading;
-use App\Livewire\Upgrade;
 use App\Models\Application;
 use App\Models\ApplicationDeploymentQueue;
 use App\Models\Environment;
@@ -26,7 +25,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Queue\CallQueuedClosure;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -393,10 +391,6 @@ function authzMatrixResult(TestResponse $response, array $operation, string $kin
 function authzMatrixRunUiAction(string $key, array $actor, array $world): string
 {
     [$run, $effectHappened] = match ($key) {
-        'instance.upgrade' => [
-            fn () => Livewire::test(Upgrade::class)->call('upgrade'),
-            fn (): bool => Bus::dispatchedAfterResponse(CallQueuedClosure::class)->isNotEmpty(),
-        ],
         'help.send-feedback' => [
             fn () => Livewire::test(Help::class)->set('subject', 'Matrix subject')->set('description', 'Matrix feedback description')->call('submit'),
             fn (): bool => Http::recorded()->isNotEmpty(),

@@ -36,6 +36,8 @@ beforeEach(function () {
     $this->team = Team::factory()->create();
     $this->user = User::factory()->create();
     $this->team->members()->attach($this->user->id, ['role' => 'owner']);
+    // SADP-Docker: servers are changed and imported by platform administrators only.
+    makePlatformAdmin($this->user);
     session(['currentTeam' => $this->team]);
 
     $this->privateKey = PrivateKey::factory()->create(['team_id' => $this->team->id]);

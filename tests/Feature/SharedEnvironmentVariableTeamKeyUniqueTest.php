@@ -179,6 +179,8 @@ test('a team variable create that loses the race to another request gets 409', f
     $team = Team::factory()->create();
     $user = User::factory()->create();
     $team->members()->attach($user->id, ['role' => 'owner']);
+    // SADP-Docker: only platform administrators change shared variables.
+    makePlatformAdmin($user);
     session(['currentTeam' => $team]);
 
     // Another request adds the key after the existence check and before the insert.
