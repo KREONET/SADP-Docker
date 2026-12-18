@@ -436,6 +436,16 @@ class Index extends Component
     private function changeTwoFactor(mixed $password, string $action, string $status): mixed
     {
         try {
+            // SADP-Docker: a 2FA change always needs a password confirmation, as on the Fortify 2FA routes
+            // (RequirePassword). A user who confirms with SSO types no password in the dialog, so they confirm on
+            // the password confirmation page, where an SSO user without a password of their own sets one first.
+            if (! Auth::user()->requiresPasswordConfirmation() && ! hasRecentPasswordConfirmation()) {
+                session()->put('url.intended', route('profile'));
+                $this->redirect(route('password.confirm'));
+
+                return true;
+            }
+
             $checksPassword = ! shouldSkipPasswordConfirmation(honorTwoStepSetting: false);
             if (! verifyPasswordConfirmation($password, $this, honorTwoStepSetting: false)) {
                 return __('The provided password is incorrect.');
