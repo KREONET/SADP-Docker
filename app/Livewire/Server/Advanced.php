@@ -51,7 +51,7 @@ class Advanced extends Component
             $this->validate();
             if (! validate_cron_expression($this->serverDiskUsageCheckFrequency)) {
                 $this->serverDiskUsageCheckFrequency = $this->server->settings->getOriginal('server_disk_usage_check_frequency');
-                throw new \Exception('Invalid Cron / Human expression for Disk Usage Check Frequency.');
+                throw new \Exception(__('Invalid Cron / Human expression for Disk Usage Check Frequency.'));
             }
             $this->server->settings->concurrent_builds = $this->concurrentBuilds;
             $this->server->settings->dynamic_timeout = $this->dynamicTimeout;

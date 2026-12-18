@@ -103,7 +103,7 @@ class DockerCleanup extends Component
             $this->validate();
             if (! validate_cron_expression($this->dockerCleanupFrequency)) {
                 $this->dockerCleanupFrequency = $this->server->settings->getOriginal('docker_cleanup_frequency');
-                throw new \Exception('Invalid Cron / Human expression for Docker Cleanup Frequency.');
+                throw new \Exception(__('Invalid Cron / Human expression for Docker Cleanup Frequency.'));
             }
             $this->server->settings->force_docker_cleanup = $this->forceDockerCleanup;
             $this->server->settings->docker_cleanup_frequency = $this->dockerCleanupFrequency;
