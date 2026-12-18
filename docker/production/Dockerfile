@@ -1,21 +1,21 @@
 # Versions
 # https://hub.docker.com/r/serversideup/php/tags?name=8.4-fpm-nginx-alpine
-# Pinned to PHP >= 8.4.28 (CVE-2026-109618 / CVE-2026-109619 "php2shell" fixed in 8.4.27); never go below this.
+# Pinned to PHP >= 8.4.29 (CVE-2026-128988 and 14 more fixed in 8.4.29); never go below this.
 # Keep the serversideup v5 line (-v5.x suffix): v4 images ignore s6-overlay user-bundles.d, so Reverb/Horizon/migrations never start.
-ARG SERVERSIDEUP_PHP_VERSION=8.4.28-fpm-nginx-alpine-v5.2.2
+ARG SERVERSIDEUP_PHP_VERSION=8.4.29-fpm-nginx-alpine-v5.2.8
 # https://github.com/cloudflare/cloudflared/releases
 # >= 2026.10.3 for the eMudhra certificate compromise. Update the SHA-256 values with the version.
-ARG CLOUDFLARED_VERSION=2026.11.2
-ARG CLOUDFLARED_SHA256_AMD64=56f13335143ec0e22772963290683a84a04114a35ec64cbc794a4d39ff9bb8cf
-ARG CLOUDFLARED_SHA256_ARM64=04a7b7f08bce85d56b26ffe1fdbfbb21a074495a363d16f0783c40e25b5c5281
+ARG CLOUDFLARED_VERSION=2026.12.1
+ARG CLOUDFLARED_SHA256_AMD64=0b11d07d65a43a66da5f9a883a8defe8aa5da0d69b4cfcf461601cd32cbf7657
+ARG CLOUDFLARED_SHA256_ARM64=b577984c074b37547753266775915340caf31b43893d26f62093bec172b89ae9
 # https://www.postgresql.org/support/versioning/
 # Note: We are using version 18 of the postgres client (while still using postgres 15 for the postgres server) as version 15 has been removed from Alpine 3.23+ https://pkgs.alpinelinux.org/packages?name=postgresql*-client&branch=v3.23&repo=&arch=x86_64&origin=&flagged=&maintainer=
 ARG POSTGRES_VERSION=18
 # https://nginx.org/en/linux_packages.html
-# >= 1.31.7 for CVE-2026-15176, CVE-2026-93479, CVE-2026-95101, CVE-2026-97205 and CVE-2026-97629.
-ARG NGINX_VERSION=1.31.10-r1
+# >= 1.31.11 for CVE-2026-137663 and 5 more (1.31.11), CVE-2026-132779 (1.31.10) and the 1.31.9 fixes.
+ARG NGINX_VERSION=1.31.11-r1
 # https://nodejs.org/en/about/previous-releases
-ARG NODE_VERSION=24.22.3
+ARG NODE_VERSION=24.24.0
 # https://pecl.php.net/package/uv
 ARG PHP_UV_VERSION=0.3.1
 

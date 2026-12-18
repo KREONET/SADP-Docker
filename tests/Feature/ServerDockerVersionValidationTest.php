@@ -39,7 +39,7 @@ beforeEach(function () {
 function fakeDockerVersionOutput(string $output, int $exitCode = 0): void
 {
     fakeRemoteProcesses([
-        '*compose*' => Process::result(output: 'v2.40.3', exitCode: 0),
+        '*docker compose version*' => Process::result(output: 'v2.40.3', exitCode: 0),
         '*' => Process::result(output: $output, exitCode: $exitCode),
     ]);
 }

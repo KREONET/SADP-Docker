@@ -1,15 +1,15 @@
 # Versions
 # https://hub.docker.com/r/serversideup/php/tags?name=8.4-fpm-nginx-alpine
-# Pinned to PHP >= 8.4.28 (CVE-2026-109618 / CVE-2026-109619 "php2shell" fixed in 8.4.27); never go below this.
+# Pinned to PHP >= 8.4.29 (CVE-2026-128988 and 14 more fixed in 8.4.29); never go below this.
 # Keep the serversideup v5 line (-v5.x suffix): v4 images ignore s6-overlay user-bundles.d, so Reverb/Horizon/migrations never start.
-ARG SERVERSIDEUP_PHP_VERSION=8.4.28-fpm-nginx-alpine-v5.2.2
+ARG SERVERSIDEUP_PHP_VERSION=8.4.29-fpm-nginx-alpine-v5.2.8
 # https://github.com/cloudflare/cloudflared/releases
-ARG CLOUDFLARED_VERSION=2026.11.2
+ARG CLOUDFLARED_VERSION=2026.12.1
 # https://www.postgresql.org/support/versioning/
 # Note: We are using version 18 of the postgres client (while still using postgres 15 for the postgres server) as version 15 has been removed from Alpine 3.23+ https://pkgs.alpinelinux.org/packages?name=postgresql*-client&branch=v3.23&repo=&arch=x86_64&origin=&flagged=&maintainer=
 ARG POSTGRES_VERSION=18
 # https://nginx.org/en/linux_packages.html
-ARG NGINX_VERSION=1.31.10-r1
+ARG NGINX_VERSION=1.31.11-r1
 # https://pecl.php.net/package/uv
 ARG PHP_UV_VERSION=0.3.1
 

@@ -121,8 +121,8 @@
                     <div>
                         @if ($isValueHidden)
                             <div class="w-full">
-                                <label class="mb-1 flex items-center gap-1 text-sm font-medium">{{ __('Value') }}</label>
-                                <input disabled type="text" value="{{ __('Hidden (only admins can view)') }}"
+                                <label for="{{ $this->getId() }}-hidden-value" class="mb-1 flex items-center gap-1 text-sm font-medium">{{ __('Value') }}</label>
+                                <input id="{{ $this->getId() }}-hidden-value" disabled type="text" value="{{ __('Hidden (only admins can view)') }}"
                                     class="input w-full italic !text-neutral-500 dark:!text-neutral-500" />
                             </div>
                         @elseif ($isLocked)
@@ -146,7 +146,7 @@
                                         <x-loading :text="__('Loading value...')" />
                                     </div>
                                 @else
-                                    <x-forms.textarea id="value" class="font-sans" :required="$is_redis_credential"
+                                    <x-forms.textarea id="value" aria-label="Value" class="font-sans" :required="$is_redis_credential"
                                         :disabled="!$canEditValue" spellcheck />
                                 @endif
                             </div>
@@ -165,7 +165,7 @@
                                         <x-forms.input loading :loadingText="__('Loading value...')"
                                             defaultClass="input input-with-password-toggle" />
                                     @else
-                                        <x-forms.env-var-input id="value" type="password"
+                                        <x-forms.env-var-input id="value" aria-label="Value" type="password"
                                             canGate="manageEnvironment" :canResource="$this->resource"
                                             :required="$is_redis_credential" :disabled="!$canEditValue"
                                             :placeholder="$composeInfo['default'] ?? null"
@@ -218,14 +218,14 @@
                         <div
                             class="grid gap-4 border-t border-neutral-200 pt-4 dark:border-white/[0.07] sm:grid-cols-2">
                             @if ($showValueType)
-                                <x-forms.listbox id="is_multiline" :label="__('Value type')" :live="true" :options="[
+                                <x-forms.listbox id="is_multiline" htmlId="{{ $this->getId() }}-is_multiline" :label="__('Value type')" :live="true" :options="[
                                     ['value' => false, 'label' => __('Single line')],
                                     ['value' => true, 'label' => __('Multiline')],
                                 ]"
                                     :disabled="! $canUpdate" />
                             @endif
                             @if ($showInterpolation)
-                                <x-forms.listbox id="is_literal" :label="__('Interpolation')" :options="[
+                                <x-forms.listbox id="is_literal" htmlId="{{ $this->getId() }}-is_literal" :label="__('Interpolation')" :options="[
                                     ['value' => false, 'label' => __('Interpolate $VARIABLES')],
                                     ['value' => true, 'label' => __('Literal (keep $ characters as-is)')],
                                 ]"
@@ -233,7 +233,7 @@
                                     :disabled="! $canUpdate" />
                             @endif
                             @if ($showBuildtime)
-                                <x-forms.listbox id="is_buildtime" :label="__('Build time')" :options="[
+                                <x-forms.listbox id="is_buildtime" htmlId="{{ $this->getId() }}-is_buildtime" :label="__('Build time')" :options="[
                                     ['value' => true, 'label' => __('Available during build (a change needs a rebuild)')],
                                     ['value' => false, 'label' => __('Not available during build')],
                                 ]"
@@ -241,7 +241,7 @@
                                     :disabled="! $canUpdate" />
                             @endif
                             @if ($showRuntime)
-                                <x-forms.listbox id="is_runtime" :label="__('Runtime')" :options="[
+                                <x-forms.listbox id="is_runtime" htmlId="{{ $this->getId() }}-is_runtime" :label="__('Runtime')" :options="[
                                     ['value' => true, 'label' => __('Available in the container')],
                                     ['value' => false, 'label' => __('Not available in the container')],
                                 ]" :helper="__('Make this variable available in the running container at runtime.')"

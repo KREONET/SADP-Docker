@@ -814,3 +814,18 @@ test('lists SFTP storages without a query per storage', function () {
 
     expect($listQueryCount())->toBe($queriesWithOneStorage);
 });
+
+test('rejects a storage endpoint whose host is not a plain host name', function () {
+    SafeWebhookUrl::resolveHostsUsing(fn (): array => ['93.184.216.34']);
+
+    try {
+        $this->withToken($this->bearerToken)
+            ->postJson('/api/v1/s3-storages', sftpStoragePayload(['type' => 'ftps', 'endpoint' => 'ftps://x%2ey.example.com:2121/backups']))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['endpoint']);
+    } finally {
+        SafeWebhookUrl::resolveHostsUsing(null);
+    }
+
+    $this->assertDatabaseCount('s3_storages', 0);
+});

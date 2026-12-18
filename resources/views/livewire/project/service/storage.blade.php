@@ -84,7 +84,7 @@
                                         x-transition:leave="ease-in duration-100" x-transition:leave-start="opacity-100"
                                         x-transition:leave-end="opacity-0" @click="volumeModalOpen=false"
                                         class="absolute inset-0 w-full h-full bg-black/20 backdrop-blur-xs"></div>
-                                    <div x-show="volumeModalOpen" x-trap.inert.noscroll="volumeModalOpen"
+                                    <div x-show="volumeModalOpen" x-trap.inert.noscroll="volumeModalOpen" role="dialog" aria-modal="true" aria-labelledby="{{ $this->getId() }}-add-volume-mount-title"
                                         x-transition:enter="ease-out duration-100"
                                         x-transition:enter-start="opacity-0 -translate-y-2 sm:scale-95"
                                         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -93,7 +93,7 @@
                                         x-transition:leave-end="opacity-0 -translate-y-2 sm:scale-95"
                                         class="application-settings-form application-settings-section relative w-full min-w-full lg:min-w-[36rem] lg:max-w-2xl">
                                         <header>
-                                            <h3>{{ __('Add volume mount') }}</h3>
+                                            <h3 id="{{ $this->getId() }}-add-volume-mount-title">{{ __('Add volume mount') }}</h3>
                                             <button @click="volumeModalOpen=false"
                                                 class="flex size-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-black dark:text-fg-faint dark:hover:bg-white/[0.07] dark:hover:text-fg">
                                                 <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -150,7 +150,7 @@
                                         x-transition:leave="ease-in duration-100" x-transition:leave-start="opacity-100"
                                         x-transition:leave-end="opacity-0" @click="fileModalOpen=false"
                                         class="absolute inset-0 w-full h-full bg-black/20 backdrop-blur-xs"></div>
-                                    <div x-show="fileModalOpen" x-trap.inert.noscroll="fileModalOpen"
+                                    <div x-show="fileModalOpen" x-trap.inert.noscroll="fileModalOpen" role="dialog" aria-modal="true" aria-labelledby="{{ $this->getId() }}-add-file-mount-title"
                                         x-transition:enter="ease-out duration-100"
                                         x-transition:enter-start="opacity-0 -translate-y-2 sm:scale-95"
                                         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -159,7 +159,7 @@
                                         x-transition:leave-end="opacity-0 -translate-y-2 sm:scale-95"
                                         class="application-settings-form application-settings-section relative w-full min-w-full lg:min-w-[36rem] lg:max-w-2xl">
                                         <header>
-                                            <h3>{{ __('Add file mount') }}</h3>
+                                            <h3 id="{{ $this->getId() }}-add-file-mount-title">{{ __('Add file mount') }}</h3>
                                             <button @click="fileModalOpen=false"
                                                 class="flex size-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-black dark:text-fg-faint dark:hover:bg-white/[0.07] dark:hover:text-fg">
                                                 <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -235,7 +235,7 @@
                                         x-transition:leave="ease-in duration-100" x-transition:leave-start="opacity-100"
                                         x-transition:leave-end="opacity-0" @click="hostFileModalOpen=false"
                                         class="absolute inset-0 w-full h-full bg-black/20 backdrop-blur-xs"></div>
-                                    <div x-show="hostFileModalOpen" x-trap.inert.noscroll="hostFileModalOpen"
+                                    <div x-show="hostFileModalOpen" x-trap.inert.noscroll="hostFileModalOpen" role="dialog" aria-modal="true" aria-labelledby="{{ $this->getId() }}-add-host-file-mount-title"
                                         x-transition:enter="ease-out duration-100"
                                         x-transition:enter-start="opacity-0 -translate-y-2 sm:scale-95"
                                         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -244,7 +244,7 @@
                                         x-transition:leave-end="opacity-0 -translate-y-2 sm:scale-95"
                                         class="application-settings-form application-settings-section relative w-full min-w-full lg:min-w-[36rem] lg:max-w-2xl">
                                         <header>
-                                            <h3>{{ __('Add host file mount') }}</h3>
+                                            <h3 id="{{ $this->getId() }}-add-host-file-mount-title">{{ __('Add host file mount') }}</h3>
                                             <button @click="hostFileModalOpen=false"
                                                 class="flex size-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-black dark:text-fg-faint dark:hover:bg-white/[0.07] dark:hover:text-fg">
                                                 <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -298,7 +298,7 @@
                                         x-transition:leave="ease-in duration-100" x-transition:leave-start="opacity-100"
                                         x-transition:leave-end="opacity-0" @click="directoryModalOpen=false"
                                         class="absolute inset-0 w-full h-full bg-black/20 backdrop-blur-xs"></div>
-                                    <div x-show="directoryModalOpen" x-trap.inert.noscroll="directoryModalOpen"
+                                    <div x-show="directoryModalOpen" x-trap.inert.noscroll="directoryModalOpen" role="dialog" aria-modal="true" aria-labelledby="{{ $this->getId() }}-add-directory-mount-title"
                                         x-transition:enter="ease-out duration-100"
                                         x-transition:enter-start="opacity-0 -translate-y-2 sm:scale-95"
                                         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -307,7 +307,7 @@
                                         x-transition:leave-end="opacity-0 -translate-y-2 sm:scale-95"
                                         class="application-settings-form application-settings-section relative w-full min-w-full lg:min-w-[36rem] lg:max-w-2xl">
                                         <header>
-                                            <h3>{{ __('Add directory mount') }}</h3>
+                                            <h3 id="{{ $this->getId() }}-add-directory-mount-title">{{ __('Add directory mount') }}</h3>
                                             <button @click="directoryModalOpen=false"
                                                 class="flex size-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-black dark:text-fg-faint dark:hover:bg-white/[0.07] dark:hover:text-fg">
                                                 <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none"

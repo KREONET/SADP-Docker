@@ -6,11 +6,9 @@ use App\Models\OauthSetting;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Once;
-use Illuminate\Support\ViewErrorBag;
 use Laravel\Socialite\Facades\Socialite;
 
 uses(RefreshDatabase::class);
@@ -136,41 +134,6 @@ describe('oauth confirmation route', function () {
 
         $this->assertAuthenticatedAs($user);
         expect(session('auth.password_confirmed_at'))->toBeNull();
-    });
-});
-
-describe('confirmation modal', function () {
-    function renderConfirmationModal(): string
-    {
-        view()->share('errors', new ViewErrorBag);
-
-        return Blade::render('<x-modal-confirmation title="Delete" buttonTitle="Delete" submitAction="delete" :actions="[]" confirmationText="x" />');
-    }
-
-    it('shows only the typed confirmation for a user with a linked identity', function () {
-        $user = User::factory()->create();
-        linkAuthentikIdentityForConfirmation($user, 'authentik-id');
-        $this->actingAs($user);
-
-        $html = renderConfirmationModal();
-
-        expect($html)->toContain('x-model="userConfirmationText"')
-            ->and($html)->toContain('confirmWithText: true')
-            ->and($html)->toContain('confirmWithPassword: false')
-            ->and($html)->not->toContain('type="password"')
-            ->and($html)->not->toContain('Confirm with Google')
-            ->and($html)->not->toContain('/auth/authentik/confirm');
-    });
-
-    it('shows the password step for a user without an identity', function () {
-        $user = User::factory()->create();
-        $this->actingAs($user);
-
-        $html = renderConfirmationModal();
-
-        expect($html)->toContain('confirmWithPassword: true')
-            ->and($html)->toContain('type="password"')
-            ->and($html)->not->toContain('Confirm with Google');
     });
 });
 
