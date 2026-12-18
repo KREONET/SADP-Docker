@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Profile\Index as ProfileIndex;
 use App\Models\InstanceSettings;
 use App\Models\OauthIdentity;
 use App\Models\OauthSetting;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Once;
 use Laravel\Socialite\Facades\Socialite;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -152,6 +154,47 @@ describe('two-factor setup', function () {
             ->withSession(['currentTeam' => $this->team])
             ->post(route('two-factor.enable'))
             ->assertRedirect(route('password.confirm'));
+
+        expect($user->fresh()->two_factor_secret)->toBeNull();
+    });
+
+    it('sends a user with a linked identity to the password confirmation before a 2fa change on the profile page', function (string $method) {
+        $user = User::factory()->create(['name' => 'SSO user', 'password' => Hash::make('secret-password')]);
+        $user->forceFill([
+            'two_factor_secret' => encrypt('secret'),
+            'two_factor_recovery_codes' => encrypt(json_encode(['code-1'])),
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+        $this->team->members()->attach($user, ['role' => 'owner']);
+        linkAuthentikIdentityForConfirmation($user, 'authentik-id');
+        $this->actingAs($user)->withSession(['currentTeam' => $this->team]);
+        session(['currentTeam' => $this->team]);
+
+        Livewire::test(ProfileIndex::class)
+            ->call($method, '')
+            ->assertRedirect(route('password.confirm'));
+
+        $user->refresh();
+        expect($user->two_factor_confirmed_at)->not->toBeNull()
+            ->and(decrypt($user->two_factor_secret))->toBe('secret')
+            ->and(session('url.intended'))->toBe(route('profile'));
+    })->with(['disableTwoFactor', 'regenerateRecoveryCodes', 'enableTwoFactor']);
+
+    it('lets a user with a linked identity change 2fa on the profile page after a recent password confirmation', function () {
+        $user = User::factory()->create(['name' => 'SSO user', 'password' => Hash::make('secret-password')]);
+        $user->forceFill([
+            'two_factor_secret' => encrypt('secret'),
+            'two_factor_recovery_codes' => encrypt(json_encode(['code-1'])),
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+        $this->team->members()->attach($user, ['role' => 'owner']);
+        linkAuthentikIdentityForConfirmation($user, 'authentik-id');
+        $this->actingAs($user)->withSession(['currentTeam' => $this->team]);
+        session(['currentTeam' => $this->team, 'auth.password_confirmed_at' => time()]);
+
+        Livewire::test(ProfileIndex::class)
+            ->call('disableTwoFactor', '')
+            ->assertRedirect(route('profile'));
 
         expect($user->fresh()->two_factor_secret)->toBeNull();
     });
