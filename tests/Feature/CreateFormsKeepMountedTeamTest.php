@@ -79,9 +79,10 @@ function teamCredentialCreateForms(): array
         'cloud-init script' => [fn () => Livewire::test(CloudInitScriptForm::class)
             ->set('name', 'init')
             ->set('script', "#cloud-config\npackages: []\n"), 'save', CloudInitScript::class],
-        'GitHub source' => [fn () => Livewire::test(GithubCreate::class)
+        // SADP-Docker: only platform administrators add GitHub and GitLab sources.
+        'GitHub source' => [fn () => Livewire::actingAs(makePlatformAdmin(test()->user))->test(GithubCreate::class)
             ->set('name', 'github source'), 'createGitHubApp', GithubApp::class],
-        'GitLab source' => [fn () => Livewire::test(GitlabCreate::class)
+        'GitLab source' => [fn () => Livewire::actingAs(makePlatformAdmin(test()->user))->test(GitlabCreate::class)
             ->set('name', 'gitlab source'), 'createGitLabApp', GitlabApp::class],
         'Gitea source' => [fn () => Livewire::test(GiteaCreate::class)
             ->set('name', 'gitea source'), 'createGiteaApp', GiteaApp::class],

@@ -71,12 +71,15 @@ test('a member token gets no transfer log, transfer error, or patch report of a 
     }
 })->with(adminOnlyServerPaths());
 
-test('an owner token with read:sensitive still gets the transfer log and the patch report', function () {
+test('an owner token with read:sensitive still gets the patch report', function () {
+    // SADP-Docker: a server response never carries the transfer log or error, also with read:sensitive.
+    // The transfer status endpoint authorizes them on its own (Server::publicServerMetadata()).
     $this->withToken($this->ownerSensitiveToken)
         ->getJson('/api/v1/servers/'.$this->server->uuid)
         ->assertOk()
-        ->assertJsonPath('server_metadata.migration.error', 'transfer error text')
-        ->assertJsonPath('server_metadata.migration.log.0.message', 'transfer log text')
+        ->assertJsonPath('server_metadata.migration.status', 'failed')
+        ->assertJsonMissingPath('server_metadata.migration.error')
+        ->assertJsonMissingPath('server_metadata.migration.log')
         ->assertJsonPath('settings.patch_check_result.updates.0.package', 'openssl')
         ->assertJsonPath('settings.patch_check_error', 'patch check error text');
 });

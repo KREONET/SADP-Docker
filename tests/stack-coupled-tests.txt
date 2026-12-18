@@ -67,7 +67,6 @@ tests/Feature/LogDrain/LogDrainNetworkConnectCommandTest.php reflection
 tests/Feature/Mcp/McpReadToolsTest.php reflection
 tests/Feature/MultiServerApplicationTest.php reflection
 tests/Feature/NonRootDataDirectoryCommandsTest.php reflection
-tests/Feature/OauthControllerTest.php reflection
 tests/Feature/PreviewDeploymentFolderTest.php reflection
 tests/Feature/PreviewPullRequestComposeFileTest.php reflection
 tests/Feature/PreviewStorageTypeSyncTest.php reflection
@@ -146,4 +145,10 @@ tests/Unit/ServicesOpenApiTest.php reflection
 tests/Unit/SshKeyValidationTest.php reflection
 tests/Unit/SshMultiplexingDisableTest.php reflection
 tests/Unit/StartMongodbHealthCheckTest.php reflection
-tests/Unit/UpdateCoolifyTest.php reflection
+#
+# SADP-Docker: fork tests and fork changes to upstream tests, listed when the guard came in with the v4.7.12 sync.
+tests/Feature/ControllerIngress/CloudflareTunnelIngressTest.php reads-source
+tests/Feature/KoreanTranslationsTest.php reads-source
+tests/Feature/Platform/DeploymentVulnerabilityScanTest.php reflection
+tests/Feature/RuntimeLogsContainerRefreshTest.php reads-source
+tests/Feature/SwarmClusterTest.php reflection

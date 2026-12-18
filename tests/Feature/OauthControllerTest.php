@@ -768,6 +768,8 @@ it('requires a verified email for new accounts from every seeded provider except
 });
 
 it('turns off verified email only for an existing authentik setting on upgrade', function () {
+    // SADP-Docker: the setup of this file already seeds the providers.
+    OauthSetting::query()->delete();
     OauthSetting::create(['provider' => 'authentik']);
     OauthSetting::create(['provider' => 'discord']);
     $migration = require database_path('migrations/2026_12_01_202400_allow_unverified_email_sign_up_for_authentik.php');

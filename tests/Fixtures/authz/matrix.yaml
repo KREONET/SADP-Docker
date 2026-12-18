@@ -220,33 +220,14 @@ operations:
       token_write: allow
       token_delete: 403
       token_scoped_staging: 403
+  # SADP-Docker: only platform administrators change shared variables.
   - operation: PATCH /api/v1/projects/{project}/environments/{production}/envs/{production_variable}
     body: {"value": "changed"}
     expect:
-      owner: allow
-      admin: allow
+      owner: 403
+      admin: 403
       member: 403
-      grant_env_root: allow
-      grant_env_deploy: 403
-      grant_env_delete: 403
-      grant_project_write: allow
-      grant_app_root: 403
-      grant_staging_root: 404
-      other_team: 404
-      guest: login
-      token_read: 403
-      token_read_sensitive: 403
-      token_deploy: 403
-      token_write: allow
-      token_delete: 403
-      token_scoped_staging: 404
-  # Needs the delete ability and the write level.
-  - operation: DELETE /api/v1/projects/{project}/environments/{production}/envs/{production_variable}
-    expect:
-      owner: allow
-      admin: allow
-      member: 403
-      grant_env_root: allow
+      grant_env_root: 403
       grant_env_deploy: 403
       grant_env_delete: 403
       grant_project_write: 403
@@ -258,53 +239,36 @@ operations:
       token_read_sensitive: 403
       token_deploy: 403
       token_write: 403
-      token_delete: allow
+      token_delete: 403
       token_scoped_staging: 404
+  # Needs the delete ability and the write level.
+  # SADP-Docker: only platform administrators change shared variables.
+  - operation: DELETE /api/v1/projects/{project}/environments/{production}/envs/{production_variable}
+    expect:
+      owner: 403
+      admin: 403
+      member: 403
+      grant_env_root: 403
+      grant_env_deploy: 403
+      grant_env_delete: 403
+      grant_project_write: 403
+      grant_app_root: 403
+      grant_staging_root: 404
+      other_team: 404
+      guest: login
+      token_read: 403
+      token_read_sensitive: 403
+      token_deploy: 403
+      token_write: 403
+      token_delete: 403
+      token_scoped_staging: 404
+  # SADP-Docker: only platform administrators change shared variables.
   - operation: POST /api/v1/servers/{server}/envs
     allow: 201
     body: {"key": "MATRIX_NEW", "value": "new"}
     expect:
-      owner: allow
-      admin: allow
-      member: 403
-      grant_env_root: 403
-      grant_env_deploy: 403
-      grant_env_delete: 403
-      grant_project_write: 403
-      grant_app_root: 403
-      grant_staging_root: 403
-      other_team: 404
-      guest: login
-      token_read: 403
-      token_read_sensitive: 403
-      token_deploy: 403
-      token_write: allow
-      token_delete: 403
-      token_scoped_staging: 403
-  - operation: PATCH /api/v1/servers/{server}/envs/{server_variable}
-    body: {"value": "changed"}
-    expect:
-      owner: allow
-      admin: allow
-      member: 403
-      grant_env_root: 403
-      grant_env_deploy: 403
-      grant_env_delete: 403
-      grant_project_write: 403
-      grant_app_root: 403
-      grant_staging_root: 403
-      other_team: 404
-      guest: login
-      token_read: 403
-      token_read_sensitive: 403
-      token_deploy: 403
-      token_write: allow
-      token_delete: 403
-      token_scoped_staging: 403
-  - operation: DELETE /api/v1/servers/{server}/envs/{server_variable}
-    expect:
-      owner: allow
-      admin: allow
+      owner: 403
+      admin: 403
       member: 403
       grant_env_root: 403
       grant_env_deploy: 403
@@ -318,7 +282,48 @@ operations:
       token_read_sensitive: 403
       token_deploy: 403
       token_write: 403
-      token_delete: allow
+      token_delete: 403
+      token_scoped_staging: 403
+  # SADP-Docker: only platform administrators change shared variables.
+  - operation: PATCH /api/v1/servers/{server}/envs/{server_variable}
+    body: {"value": "changed"}
+    expect:
+      owner: 403
+      admin: 403
+      member: 403
+      grant_env_root: 403
+      grant_env_deploy: 403
+      grant_env_delete: 403
+      grant_project_write: 403
+      grant_app_root: 403
+      grant_staging_root: 403
+      other_team: 404
+      guest: login
+      token_read: 403
+      token_read_sensitive: 403
+      token_deploy: 403
+      token_write: 403
+      token_delete: 403
+      token_scoped_staging: 403
+  # SADP-Docker: only platform administrators change shared variables.
+  - operation: DELETE /api/v1/servers/{server}/envs/{server_variable}
+    expect:
+      owner: 403
+      admin: 403
+      member: 403
+      grant_env_root: 403
+      grant_env_deploy: 403
+      grant_env_delete: 403
+      grant_project_write: 403
+      grant_app_root: 403
+      grant_staging_root: 403
+      other_team: 404
+      guest: login
+      token_read: 403
+      token_read_sensitive: 403
+      token_deploy: 403
+      token_write: 403
+      token_delete: 403
       token_scoped_staging: 403
   # Allowed: imports the keys of the linked secret manager.
   - operation: POST /api/v1/applications/{application}/secret-manager/import
@@ -815,20 +820,22 @@ operations:
       member_other_session: 403
       other_team: 404
       guest: login
+  # SADP-Docker: only platform administrators open these server pages.
   - operation: GET /server/{server}/security
     expect:
-      owner: allow
-      admin: allow
+      owner: 403
+      admin: 403
       member: 403
       grant_env_root: 403
       grant_staging_root: 403
       member_other_session: 403
       other_team: 404
       guest: login
+  # SADP-Docker: only platform administrators open these server pages.
   - operation: GET /server/{server}/registries
     expect:
-      owner: allow
-      admin: allow
+      owner: 403
+      admin: 403
       member: 403
       grant_env_root: 403
       grant_staging_root: 403
@@ -836,14 +843,7 @@ operations:
       other_team: 404
       guest: login
   # UI actions without a route of their own.
-  - operation: ui instance.upgrade
-    effect: the Coolify upgrade starts
-    expect:
-      instance_admin: allow
-      instance_member: 403
-      owner: 403
-      admin: 403
-      member: 403
+  # SADP-Docker has no in-app upgrade (scripts/paded-deploy.sh updates the instance), so there is no ui instance.upgrade row.
   - operation: ui help.send-feedback
     effect: the feedback is sent
     expect:
